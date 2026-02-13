@@ -1,4 +1,0 @@
-VISITOR TRACKING LOG
-===================
-This file contains information about visitors to the website.
-

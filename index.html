@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Valentine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Agbalumo&family=Coiny&family=Pacifico&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="app" class="app">
+      <div class="box">
+        <div id="messages" aria-live="polite">
+          <div id="message1" class="message">
+            <div class="top-line"><span class="coiny">¡Holaaa!</span></div>
+            <div class="middle-line">
+              <span class="pacifico">my beautiful</span>
+            </div>
+            <div class="bottom-line">
+              <span class="floating-note agbalumo">Nell</span>
+            </div>
+            <div class="end-line">
+              <span class="pacifico">Happy Valentine's</span>
+            </div>
+          </div>
+          <p id="message2" class="message hidden">
+            <span class="seg-over coiny">Over the past</span>
+
+            <span class="seg-month coiny">month</span>
+            <br />
+            <span class="seg-ididnt coiny">
+              I didn't expect how quickly you'd <br />become such an</span
+            >
+
+            <span class="seg-important coiny">important</span>
+            <span class="seg-part coiny"> part of my days.</span>
+            <br /><br />
+            <span class="seg-before coiny"
+              >Before I even realized it, you've made an important place in
+              my</span
+            >
+            <span class="seg-heart agbalumo">heart</span>
+          </p>
+          <p id="message3" class="message hidden">
+            <span class="seg-so coiny">So…</span>
+            <br />
+            <span class="seg-will coiny">will you be</span>
+            <span class="seg-my agbalumo">my</span>
+            <span class="seg-valentine pacifico"> Valentine ?</span>
+            <br /><br />
+            <img src="gato.png" alt="gato" class="gato-img" />
+          </p>
+          <p id="yesResp" class="message hidden">
+            <span class="seg-thank coiny">Thank you for choosing me 💕</span>
+            <br />
+            <span class="seg-first pacifico">I love you!</span>
+            <br /><br />
+            <span class="seg-mean agbalumo"
+              >You really mean a lot to me, Anto.</span
+            >
+            <br />
+            <span class="seg-return coiny"
+              >So I wish I can become to be your shelter, you safe space, your
+              comfort and your forever support.</span
+            >
+            <br />
+            <span class="seg-would agbalumo">Would you let me ?</span>
+          </p>
+          <p id="noResp" class="message hidden coiny">
+            mhh you are not supposed to be here >:( <br />it's really hard to
+            click on this, not impossible but really hard.
+          </p>
+        </div>
+        <div class="controls">
+          <button
+            id="nextBtn"
+            class="next-btn"
+            aria-controls="messages"
+            aria-label="Show next message"
+          >
+            Next
+          </button>
+
+          <div id="decision" style="display: none; margin-top: 12px">
+            <button id="yesBtn" class="next-btn">Yes</button>
+            <button id="noBtn" class="next-btn">No</button>
+          </div>
+        </div>
+      </div>
+    </main>
+    <div id="heartLayer" aria-hidden="true"></div>
+
+    <script src="script.js"></script>
+  </body>
+</html>

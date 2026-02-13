@@ -105,18 +105,5 @@
       </div>
     </main>
     <div id="heartLayer" aria-hidden="true"></div>
-
-    <script src="script.js"></script>
-    <script>
-      // Track visitor when page loads
-      window.addEventListener("load", function () {
-        fetch("/track-visitor", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }).catch((err) => console.error("Tracking error:", err));
-      });
-    </script>
   </body>
 </html>

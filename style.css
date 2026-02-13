@@ -67,9 +67,264 @@ body {
   justify-content: center;
   padding: 24px;
   box-sizing: border-box;
-  overflow: hidden; /* prevents inner content from expanding the box */
+  overflow: visible; /* allows decorative hearts to show outside */
   max-width: 96vw;
   opacity: 95%;
+  position: relative;
+}
+
+/* Decorative hearts on top right border */
+.heart-decoration {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  background: var(--heart-color);
+
+  pointer-events: none;
+}
+
+.heart-decoration::before,
+.heart-decoration::after {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: inherit;
+  border-radius: 50%;
+}
+
+.heart-decoration::before {
+  top: -50%;
+  left: 0;
+}
+
+.heart-decoration::after {
+  left: 50%;
+  top: 0;
+}
+
+.heart-deco-1 {
+  --heart-color: #ff4b6b;
+  --heart-angle: -35deg;
+  width: 62px;
+  height: 62px;
+  top: -38px;
+  right: 45px;
+  animation: floatHeart1 2.5s ease-in-out infinite;
+}
+
+@keyframes floatHeart1 {
+  0% {
+    transform: rotate(-45deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-45deg) translateY(-10px);
+  }
+  100% {
+    transform: rotate(-45deg) translateY(0);
+  }
+}
+
+.heart-deco-2 {
+  --heart-color: #ff6b8a;
+  --heart-angle: -30deg;
+  width: 54px;
+  height: 54px;
+  top: -8px;
+  right: -18px;
+  animation: floatHeart2 3s ease-in-out infinite 0.5s;
+}
+
+@keyframes floatHeart2 {
+  0% {
+    transform: rotate(-30deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-30deg) translateY(-10px);
+  }
+  100% {
+    transform: rotate(-30deg) translateY(0);
+  }
+}
+
+.heart-deco-3 {
+  --heart-color: #ff92a1;
+  --heart-angle: -60deg;
+  width: 50px;
+  height: 50px;
+  top: 32px;
+  right: 30px;
+  animation: floatHeart3 2.8s ease-in-out infinite 1s;
+}
+
+@keyframes floatHeart3 {
+  0% {
+    transform: rotate(-60deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-60deg) translateY(-10px);
+  }
+  100% {
+    transform: rotate(-60deg) translateY(0);
+  }
+}
+
+/* Flower decorations using ꕤ character */
+.flower-decoration {
+  position: absolute;
+  pointer-events: none;
+  font-size: var(--flower-size, 28px);
+  color: var(--flower-color);
+  line-height: 1;
+}
+
+/* Left side flowers */
+.flower-left-1 {
+  --flower-size: 62px;
+  --flower-color: #ff6b8a;
+  --flower-angle: 15deg;
+  bottom: 10px;
+  left: -18px;
+  animation: floatFlowerL1 3s ease-in-out infinite;
+}
+
+@keyframes floatFlowerL1 {
+  0% {
+    transform: rotate(15deg) translateY(0);
+  }
+  50% {
+    transform: rotate(15deg) translateY(-10px);
+  }
+  100% {
+    transform: rotate(15deg) translateY(0);
+  }
+}
+
+.flower-left-2 {
+  --flower-size: 36px;
+  --flower-color: #ff4b6b;
+  --flower-angle: -20deg;
+  bottom: -10px;
+  left: 45px;
+  animation: floatFlowerL2 3.5s ease-in-out infinite 0.7s;
+}
+
+@keyframes floatFlowerL2 {
+  0% {
+    transform: rotate(-20deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-20deg) translateY(-10px);
+  }
+  100% {
+    transform: rotate(-20deg) translateY(0);
+  }
+}
+
+.flower-left-3 {
+  --flower-size: 44px;
+  --flower-color: #ff92a1;
+  --flower-angle: 10deg;
+  bottom: 8px;
+  left: 85px;
+  animation: floatFlowerL3 2.8s ease-in-out infinite 1.3s;
+}
+
+@keyframes floatFlowerL3 {
+  0% {
+    transform: rotate(10deg) translateY(0);
+  }
+  50% {
+    transform: rotate(10deg) translateY(-10px);
+  }
+  100% {
+    transform: rotate(10deg) translateY(0);
+  }
+}
+
+/* Right side flowers */
+.flower-right-1 {
+  --flower-size: 62px;
+  --flower-color: #f32f56;
+  --flower-angle: 65deg;
+  bottom: 0px;
+  right: -18px;
+  animation: floatFlowerR1 3.2s ease-in-out infinite 0.3s;
+}
+
+@keyframes floatFlowerR1 {
+  0% {
+    transform: rotate(-15deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-15deg) translateY(-10px);
+  }
+  100% {
+    transform: rotate(-15deg) translateY(0);
+  }
+}
+
+.flower-right-2 {
+  --flower-size: 40px;
+  --flower-color: #ff7a9a;
+  --flower-angle: 25deg;
+  bottom: -12px;
+  right: 50px;
+  animation: floatFlowerR2 2.9s ease-in-out infinite 1s;
+}
+
+@keyframes floatFlowerR2 {
+  0% {
+    transform: rotate(25deg) translateY(0);
+  }
+  50% {
+    transform: rotate(25deg) translateY(-10px);
+  }
+  100% {
+    transform: rotate(25deg) translateY(0);
+  }
+}
+
+.flower-right-3 {
+  --flower-size: 50px;
+  --flower-color: #ff5f82;
+  --flower-angle: -10deg;
+  bottom: -10px;
+  right: 90px;
+  animation: floatFlowerR3 3.4s ease-in-out infinite 1.6s;
+}
+
+@keyframes floatFlowerR3 {
+  0% {
+    transform: rotate(-10deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-10deg) translateY(-10px);
+  }
+  100% {
+    transform: rotate(-10deg) translateY(0);
+  }
+}
+
+.flower-right-4 {
+  --flower-size: 42px;
+  --flower-color: #ff92a1;
+  --flower-angle: 0deg;
+  bottom: -5px;
+  right: 145px;
+  animation: floatFlowerR4 2.7s ease-in-out infinite 0.5s;
+}
+
+@keyframes floatFlowerR4 {
+  0% {
+    transform: rotate(20deg) translateY(0);
+  }
+  50% {
+    transform: rotate(20deg) translateY(-10px);
+  }
+  100% {
+    transform: rotate(20deg) translateY(0);
+  }
 }
 
 /* heart particle layer sits behind the main box */
@@ -210,10 +465,10 @@ body {
 
 .gato-img {
   position: absolute;
-  bottom: 170px;
+  bottom: 110px;
   left: 50%;
   transform: translateX(-50%);
-  max-width: 200px;
+  max-width: 250px;
   height: auto;
   opacity: 0.9;
 }
@@ -269,9 +524,9 @@ body {
   height: var(--size, 18px);
   left: var(--x, 50%);
   top: var(--y, 50%);
-  transform: translate(-50%, -50%) rotate(-45deg) scale(var(--start-scale, 0.8));
+  transform: translate(-50%, -50%) rotate(-80deg) scale(var(--start-scale, 0.8));
   background: var(--color, #ff6b8a);
-  border-radius: 50% 50% 0 0;
+
   opacity: 0;
   pointer-events: none;
   z-index: 100;
@@ -325,7 +580,6 @@ body {
   bottom: -50px;
   transform: translateX(-50%) rotate(-45deg);
   background: var(--color, #ff6b8a);
-  border-radius: 50% 50% 0 0;
   opacity: 0;
   pointer-events: none;
   z-index: 100;
@@ -368,6 +622,57 @@ body {
     transform: translateX(calc(-50% + var(--drift, 0px)))
       translateY(calc(-100vh - 100px)) rotate(-45deg)
       scale(var(--end-scale, 1.2));
+  }
+}
+
+/* Cursor heart trail */
+.cursor-heart {
+  position: fixed;
+  width: var(--size, 12px);
+  height: var(--size, 12px);
+  transform: translate(-50%, -50%) rotate(-45deg);
+  background: var(--color, #ff6b8a);
+
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9998;
+  will-change: transform, opacity;
+  animation: cursorHeartAnim var(--dur, 800ms)
+    cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+.cursor-heart::before,
+.cursor-heart::after {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: inherit;
+  border-radius: 50%;
+}
+.cursor-heart::before {
+  top: -50%;
+  left: 0;
+}
+.cursor-heart::after {
+  left: 50%;
+  top: 0;
+}
+
+@keyframes cursorHeartAnim {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-45deg) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(
+        calc(-50% + var(--dx, 0px)),
+        calc(-50% - var(--dy, 40px))
+      )
+      rotate(-45deg) scale(0.3);
   }
 }
 

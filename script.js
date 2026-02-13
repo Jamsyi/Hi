@@ -331,4 +331,61 @@
     });
   })();
 
+  // Cursor heart trail
+  (function cursorHeartTrail() {
+    const layer = document.getElementById('heartLayer');
+    if (!layer) return;
+
+    let lastX = null;
+    let lastY = null;
+    let lastTime = 0;
+
+    function createCursorHeart(x, y) {
+      const h = document.createElement('div');
+      h.className = 'cursor-heart';
+      const size = Math.round(8 + Math.random() * 12);
+      const dur = Math.round(600 + Math.random() * 400);
+      const dx = Math.round(-20 + Math.random() * 40);
+      const dy = Math.round(20 + Math.random() * 40);
+      const colors = ['#ff6b8a', '#ff92a1', '#ff4b6b', '#ff7a9a', '#ff5577'];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+
+      h.style.setProperty('--size', `${size}px`);
+      h.style.setProperty('--dur', `${dur}ms`);
+      h.style.setProperty('--dx', `${dx}px`);
+      h.style.setProperty('--dy', `${dy}px`);
+      h.style.setProperty('--color', color);
+      h.style.left = `${x}px`;
+      h.style.top = `${y}px`;
+
+      layer.appendChild(h);
+
+      setTimeout(() => { h.remove(); }, dur + 100);
+    }
+
+    document.addEventListener('mousemove', (e) => {
+      const now = Date.now();
+      
+      // Initialize position on first move
+      if (lastX === null || lastY === null) {
+        lastX = e.clientX;
+        lastY = e.clientY;
+        lastTime = now;
+        return;
+      }
+
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      // Only create hearts if mouse has moved enough and enough time has passed
+      if (dist > 30 && now - lastTime > 50) {
+        createCursorHeart(e.clientX, e.clientY);
+        lastX = e.clientX;
+        lastY = e.clientY;
+        lastTime = now;
+      }
+    });
+  })();
+
 })();

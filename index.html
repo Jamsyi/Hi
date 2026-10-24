@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>3D Elephant - Kenji is Botak</title>
+    <title>3D Elephant - Talking Ben Style</title>
     <!-- Tailwind CSS for UI Overlay -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Three.js Library -->
@@ -29,23 +29,15 @@
         height: 100vh;
         display: block;
       }
-      .speech-font {
+      .font-fredoka {
         font-family: "Fredoka One", cursive;
       }
-      /* Custom CSS Animation for HTML Speech Bubble Overlay option if needed, but 3D canvas bubble is primary */
-      @keyframes float {
-        0% {
-          transform: translateY(0px) rotate(0deg);
-        }
-        50% {
-          transform: translateY(-8px) rotate(1deg);
-        }
-        100% {
-          transform: translateY(0px) rotate(0deg);
-        }
-      }
-      .animate-float {
-        animation: float 3s ease-in-out infinite;
+      /* Custom Glassmorphism UI */
+      .glass-panel {
+        background: rgba(30, 30, 47, 0.75);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.15);
       }
     </style>
   </head>
@@ -53,9 +45,146 @@
     <!-- 3D WebGL Canvas Container -->
     <div id="webgl-container"></div>
 
-    <!-- Main 3D Graphics Script -->
+    <!-- Floating Chat Interface Overlay -->
+    <div class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[92%] max-w-lg z-10">
+      <form
+        id="chat-form"
+        class="glass-panel rounded-full p-2 pl-5 flex items-center shadow-2xl transition-all duration-300 focus-within:ring-2 focus-within:ring-purple-400/50"
+      >
+        <input
+          type="text"
+          id="chat-input"
+          placeholder="Ask the elephant anything..."
+          autocomplete="off"
+          class="bg-transparent border-none outline-none text-white placeholder-slate-400 w-full text-base font-medium pr-2"
+        />
+        <button
+          type="submit"
+          id="send-btn"
+          class="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-fredoka px-6 py-3 rounded-full flex items-center justify-center gap-1 shadow-lg hover:scale-105 active:scale-95 transition-all duration-200 shrink-0"
+        >
+          <span>Ask</span>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-4 w-4 transform rotate-45 -mt-0.5"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+          >
+            <path
+              d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"
+            />
+          </svg>
+        </button>
+      </form>
+    </div>
+
+    <!-- Main 3D Graphics & Logic Script -->
     <script>
-      // --- SCENE SETUP ---
+      // --- WEB AUDIO SYNTHESIZER FOR SOUND EFFECTS ---
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let audioCtx = null;
+
+      function initAudio() {
+        if (!audioCtx) {
+          audioCtx = new AudioCtx();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      }
+
+      // Synthesize Ben-style "Yes", "No", and Elephant Sounds
+      function playElephantSound(type) {
+        initAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+
+        if (type === "YES") {
+          // Upbeat synthesized double-chirp ("Yes!")
+          const osc1 = audioCtx.createOscillator();
+          const gain1 = audioCtx.createGain();
+          osc1.type = "triangle";
+          osc1.frequency.setValueAtTime(320, now);
+          osc1.frequency.exponentialRampToValueAtTime(540, now + 0.15);
+          gain1.gain.setValueAtTime(0.3, now);
+          gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+          osc1.connect(gain1);
+          gain1.connect(audioCtx.destination);
+          osc1.start(now);
+          osc1.stop(now + 0.2);
+
+          const osc2 = audioCtx.createOscillator();
+          const gain2 = audioCtx.createGain();
+          osc2.type = "sine";
+          osc2.frequency.setValueAtTime(450, now + 0.12);
+          osc2.frequency.exponentialRampToValueAtTime(680, now + 0.32);
+          gain2.gain.setValueAtTime(0.35, now + 0.12);
+          gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+          osc2.connect(gain2);
+          gain2.connect(audioCtx.destination);
+          osc2.start(now + 0.12);
+          osc2.stop(now + 0.35);
+        } else if (type === "NO") {
+          // Low, sulky synthesized double-buzz ("No.")
+          const osc1 = audioCtx.createOscillator();
+          const gain1 = audioCtx.createGain();
+          osc1.type = "sawtooth";
+          osc1.frequency.setValueAtTime(220, now);
+          osc1.frequency.linearRampToValueAtTime(150, now + 0.2);
+          gain1.gain.setValueAtTime(0.25, now);
+          gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+          osc1.connect(gain1);
+          gain1.connect(audioCtx.destination);
+          osc1.start(now);
+          osc1.stop(now + 0.22);
+
+          const osc2 = audioCtx.createOscillator();
+          const gain2 = audioCtx.createGain();
+          osc2.type = "sawtooth";
+          osc2.frequency.setValueAtTime(180, now + 0.22);
+          osc2.frequency.linearRampToValueAtTime(120, now + 0.45);
+          gain2.gain.setValueAtTime(0.28, now + 0.22);
+          gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.48);
+          osc2.connect(gain2);
+          gain2.connect(audioCtx.destination);
+          osc2.start(now + 0.22);
+          osc2.stop(now + 0.48);
+        } else {
+          // Synthesized Elephant Trumpet Noise ("PAWOO!")
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          // Frequency sweep mimicking trumpet growl/vibrato
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.linearRampToValueAtTime(520, now + 0.2);
+          osc.frequency.linearRampToValueAtTime(480, now + 0.5);
+          osc.frequency.exponentialRampToValueAtTime(180, now + 0.85);
+
+          // Tremolo / vibrato LFO
+          const lfo = audioCtx.createOscillator();
+          const lfoGain = audioCtx.createGain();
+          lfo.frequency.value = 22; // Vibrato speed
+          lfoGain.gain.value = 35; // Vibrato depth
+          lfo.connect(osc.frequency);
+          lfo.start(now);
+          lfo.stop(now + 0.85);
+
+          // Envelope
+          gain.gain.setValueAtTime(0.01, now);
+          gain.gain.linearRampToValueAtTime(0.4, now + 0.15);
+          gain.gain.setValueAtTime(0.4, now + 0.5);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.85);
+        }
+      }
+
+      // --- THREE.JS SCENE SETUP ---
       const container = document.getElementById("webgl-container");
 
       const scene = new THREE.Scene();
@@ -71,7 +200,7 @@
       );
       camera.position.set(7, 5, 8);
 
-      // Renderer setup with soft shadows & antialiasing
+      // Renderer setup
       const renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: false,
@@ -88,17 +217,15 @@
       const controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.05;
-      controls.maxPolarAngle = Math.PI / 2 - 0.05; // Prevent camera going below floor
+      controls.maxPolarAngle = Math.PI / 2 - 0.05;
       controls.minDistance = 3;
       controls.maxDistance = 15;
       controls.target.set(0, 1.2, 0);
 
       // --- LIGHTING ---
-      // Soft Ambient Light
       const ambientLight = new THREE.AmbientLight("#fff5ea", 0.6);
       scene.add(ambientLight);
 
-      // Key Light (Sunlight through window)
       const sunLight = new THREE.DirectionalLight("#fffaed", 1.2);
       sunLight.position.set(6, 8, 5);
       sunLight.castShadow = true;
@@ -113,13 +240,11 @@
       sunLight.shadow.bias = -0.0005;
       scene.add(sunLight);
 
-      // Warm Cozy Interior Lamp Light
       const lampLight = new THREE.PointLight("#ffaa44", 1.5, 8);
       lampLight.position.set(-2.2, 2.5, -2.2);
       lampLight.castShadow = true;
       scene.add(lampLight);
 
-      // Soft Fill Light for Elephant Face
       const fillLight = new THREE.DirectionalLight("#a3c2f0", 0.4);
       fillLight.position.set(-4, 3, 4);
       scene.add(fillLight);
@@ -185,7 +310,7 @@
       floor.receiveShadow = true;
       roomGroup.add(floor);
 
-      // Left Wall (Back Left)
+      // Left Wall
       const wallLeft = new THREE.Mesh(
         new THREE.BoxGeometry(0.2, 5, 7),
         matWallLeft,
@@ -194,7 +319,7 @@
       wallLeft.receiveShadow = true;
       roomGroup.add(wallLeft);
 
-      // Right Wall (Back Right)
+      // Right Wall
       const wallRight = new THREE.Mesh(
         new THREE.BoxGeometry(7, 5, 0.2),
         matWallRight,
@@ -218,7 +343,7 @@
       baseboard2.position.set(0, 0.125, -3.35);
       roomGroup.add(baseboard2);
 
-      // Cozy Circular Rug under Elephant
+      // Rug
       const rug = new THREE.Mesh(
         new THREE.CylinderGeometry(2.2, 2.2, 0.03, 32),
         matRug,
@@ -228,8 +353,7 @@
       roomGroup.add(rug);
 
       // --- FURNITURE & DECORATIONS ---
-
-      // 1. Floor Lamp in Corner
+      // Lamp
       const lampGroup = new THREE.Group();
       lampGroup.position.set(-2.8, 0, -2.8);
 
@@ -270,7 +394,7 @@
 
       roomGroup.add(lampGroup);
 
-      // 2. Small Wooden Side Table with Plant
+      // Table & Plant
       const tableGroup = new THREE.Group();
       tableGroup.position.set(2.5, 0, -2.5);
 
@@ -296,7 +420,6 @@
         tableGroup.add(leg);
       }
 
-      // Potted Plant on Table
       const pot = new THREE.Mesh(
         new THREE.CylinderGeometry(0.25, 0.18, 0.3, 12),
         matPot,
@@ -311,21 +434,14 @@
       plant1.castShadow = true;
       tableGroup.add(plant1);
 
-      const plant2 = new THREE.Mesh(plantGeo, matPlant);
-      plant2.position.set(0.1, 1.3, -0.05);
-      plant2.scale.set(0.7, 0.7, 0.7);
-      plant2.castShadow = true;
-      tableGroup.add(plant2);
-
       roomGroup.add(tableGroup);
 
-      // 3. Wall Painting / Frame
+      // Painting
       const frame = new THREE.Mesh(
         new THREE.BoxGeometry(1.6, 2.0, 0.05),
         matWood,
       );
       frame.position.set(0, 2.8, -3.38);
-      frame.castShadow = true;
 
       const canvasMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(1.4, 1.8),
@@ -333,27 +449,12 @@
       );
       canvasMesh.position.set(0, 2.8, -3.35);
 
-      // Abstract art inside frame
-      const artCircle = new THREE.Mesh(
-        new THREE.CircleGeometry(0.4, 16),
-        new THREE.MeshBasicMaterial({ color: "#e76f51" }),
-      );
-      artCircle.position.set(-0.2, 2.9, -3.34);
-
-      const artCircle2 = new THREE.Mesh(
-        new THREE.CircleGeometry(0.25, 16),
-        new THREE.MeshBasicMaterial({ color: "#2a9d8f" }),
-      );
-      artCircle2.position.set(0.2, 2.6, -3.34);
-
       roomGroup.add(frame);
       roomGroup.add(canvasMesh);
-      roomGroup.add(artCircle);
-      roomGroup.add(artCircle2);
 
       scene.add(roomGroup);
 
-      // --- STYLIZED LOW-POLY ELEPHANT ---
+      // --- ELEPHANT MODEL ---
       const elephantGroup = new THREE.Group();
       elephantGroup.position.set(0, 0.03, 0);
 
@@ -366,15 +467,17 @@
       body.receiveShadow = true;
       elephantGroup.add(body);
 
-      // Head
+      // Head Group (Separated so we can animate head nods/shakes)
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 1.6, 0.75);
+
       const headGeo = new THREE.SphereGeometry(0.7, 10, 10);
       headGeo.scale(0.95, 0.95, 0.95);
       const head = new THREE.Mesh(headGeo, matElephant);
-      head.position.set(0, 1.6, 0.75);
       head.castShadow = true;
-      elephantGroup.add(head);
+      headGroup.add(head);
 
-      // Cute Cheeks / Blush
+      // Cheeks
       const matCheek = new THREE.MeshBasicMaterial({
         color: "#ffb3c1",
         transparent: true,
@@ -384,31 +487,31 @@
         new THREE.CircleGeometry(0.12, 12),
         matCheek,
       );
-      cheekL.position.set(0.45, 1.5, 1.3);
+      cheekL.position.set(0.45, -0.1, 0.55);
       cheekL.rotation.y = 0.3;
-      elephantGroup.add(cheekL);
+      headGroup.add(cheekL);
 
       const cheekR = new THREE.Mesh(
         new THREE.CircleGeometry(0.12, 12),
         matCheek,
       );
-      cheekR.position.set(-0.45, 1.5, 1.3);
+      cheekR.position.set(-0.45, -0.1, 0.55);
       cheekR.rotation.y = -0.3;
-      elephantGroup.add(cheekR);
+      headGroup.add(cheekR);
 
       // Eyes
       const eyeGeo = new THREE.SphereGeometry(0.06, 8, 8);
       const eyeL = new THREE.Mesh(eyeGeo, matEye);
-      eyeL.position.set(0.35, 1.7, 1.32);
-      elephantGroup.add(eyeL);
+      eyeL.position.set(0.35, 0.1, 0.57);
+      headGroup.add(eyeL);
 
       const eyeR = new THREE.Mesh(eyeGeo, matEye);
-      eyeR.position.set(-0.35, 1.7, 1.32);
-      elephantGroup.add(eyeR);
+      eyeR.position.set(-0.35, 0.1, 0.57);
+      headGroup.add(eyeR);
 
-      // Ears (Left & Right Groups for Animation)
+      // Ears
       const earLeftGroup = new THREE.Group();
-      earLeftGroup.position.set(0.55, 1.75, 0.7);
+      earLeftGroup.position.set(0.55, 0.15, -0.05);
 
       const earGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.06, 12);
       earGeo.scale(1, 1, 0.15);
@@ -419,7 +522,6 @@
       earL.castShadow = true;
       earLeftGroup.add(earL);
 
-      // Inner Pink Ear
       const innerEarL = new THREE.Mesh(earGeo, matElephantPink);
       innerEarL.scale.set(0.7, 0.7, 1.1);
       innerEarL.rotation.z = -Math.PI / 6;
@@ -427,10 +529,10 @@
       innerEarL.position.set(0.3, 0, 0.01);
       earLeftGroup.add(innerEarL);
 
-      elephantGroup.add(earLeftGroup);
+      headGroup.add(earLeftGroup);
 
       const earRightGroup = new THREE.Group();
-      earRightGroup.position.set(-0.55, 1.75, 0.7);
+      earRightGroup.position.set(-0.55, 0.15, -0.05);
 
       const earR = new THREE.Mesh(earGeo, matElephant);
       earR.rotation.z = Math.PI / 6;
@@ -446,11 +548,11 @@
       innerEarR.position.set(-0.3, 0, 0.01);
       earRightGroup.add(innerEarR);
 
-      elephantGroup.add(earRightGroup);
+      headGroup.add(earRightGroup);
 
-      // Trunk (Curved upwards playfully)
+      // Trunk
       const trunkGroup = new THREE.Group();
-      trunkGroup.position.set(0, 1.45, 1.35);
+      trunkGroup.position.set(0, -0.15, 0.6);
 
       const trunkSeg1 = new THREE.Mesh(
         new THREE.CylinderGeometry(0.18, 0.14, 0.35, 10),
@@ -479,23 +581,25 @@
       trunkSeg3.castShadow = true;
       trunkGroup.add(trunkSeg3);
 
-      elephantGroup.add(trunkGroup);
+      headGroup.add(trunkGroup);
 
       // Tusks
       const tuskGeo = new THREE.ConeGeometry(0.05, 0.3, 8);
       const tuskL = new THREE.Mesh(tuskGeo, matTusk);
-      tuskL.position.set(0.2, 1.4, 1.3);
+      tuskL.position.set(0.2, -0.2, 0.55);
       tuskL.rotation.x = -Math.PI / 3;
       tuskL.rotation.y = 0.2;
-      elephantGroup.add(tuskL);
+      headGroup.add(tuskL);
 
       const tuskR = new THREE.Mesh(tuskGeo, matTusk);
-      tuskR.position.set(-0.2, 1.4, 1.3);
+      tuskR.position.set(-0.2, -0.2, 0.55);
       tuskR.rotation.x = -Math.PI / 3;
       tuskR.rotation.y = -0.2;
-      elephantGroup.add(tuskR);
+      headGroup.add(tuskR);
 
-      // Legs (Cute thick stubby legs)
+      elephantGroup.add(headGroup);
+
+      // Legs
       const legGeo = new THREE.CylinderGeometry(0.24, 0.26, 0.65, 10);
 
       const legFL = new THREE.Mesh(legGeo, matElephant);
@@ -529,19 +633,25 @@
 
       scene.add(elephantGroup);
 
-      // --- SPEECH BUBBLE CREATION (Dynamic Canvas Texture in 3D) ---
-      function createSpeechBubbleTexture(text) {
+      // --- DYNAMIC 3D SPEECH BUBBLE ---
+      let bubbleSprite = null;
+
+      function updateSpeechBubble(text) {
+        if (bubbleSprite) {
+          elephantGroup.remove(bubbleSprite);
+          bubbleSprite.material.map.dispose();
+          bubbleSprite.material.dispose();
+        }
+
         const canvas = document.createElement("canvas");
         canvas.width = 512;
         canvas.height = 256;
         const ctx = canvas.getContext("2d");
 
-        // Background bubble path
         ctx.fillStyle = "#ffffff";
         ctx.strokeStyle = "#2b2d42";
         ctx.lineWidth = 10;
 
-        // Draw rounded rectangle
         const x = 20,
           y = 20,
           w = 472,
@@ -553,7 +663,6 @@
         ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
         ctx.lineTo(x + w, y + h - radius);
         ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-        // Speech tail pointer
         ctx.lineTo(x + 120, y + h);
         ctx.lineTo(x + 80, y + h + 45);
         ctx.lineTo(x + 70, y + h);
@@ -566,7 +675,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Text Styling
         ctx.fillStyle = "#1e293b";
         ctx.font =
           'bold 44px "Comic Sans MS", "Fredoka One", cursive, sans-serif';
@@ -576,28 +684,73 @@
 
         const texture = new THREE.CanvasTexture(canvas);
         texture.needsUpdate = true;
-        return texture;
+        const bubbleMat = new THREE.SpriteMaterial({
+          map: texture,
+          transparent: true,
+        });
+        bubbleSprite = new THREE.Sprite(bubbleMat);
+
+        bubbleSprite.scale.set(2.4, 1.2, 1);
+        bubbleSprite.position.set(0.9, 2.6, 0.8);
+
+        elephantGroup.add(bubbleSprite);
       }
 
-      // Create Speech Bubble Mesh in 3D
-      const bubbleTexture = createSpeechBubbleTexture("Kenji is botak");
-      const bubbleMat = new THREE.SpriteMaterial({
-        map: bubbleTexture,
-        transparent: true,
+      // Initial Speech Bubble
+      updateSpeechBubble("Kenji is botak");
+
+      // --- TALKING BEN INTERACTION SYSTEM ---
+      const elephantSounds = [
+        "PAWOO! 🐘",
+        "Pwoooh!",
+        "Prrrrt!",
+        "Trumpet noise *PAWOO!*",
+      ];
+
+      let currentReaction = null; // 'YES', 'NO', 'NOISE'
+      let reactionTimer = 0;
+
+      function triggerElephantResponse() {
+        initAudio();
+
+        // Random Ben-style choice: 0 = Yes, 1 = No, 2 = Elephant Sound
+        const rand = Math.floor(Math.random() * 3);
+        let responseText = "";
+
+        if (rand === 0) {
+          responseText = "Yes";
+          currentReaction = "YES";
+          playElephantSound("YES");
+        } else if (rand === 1) {
+          responseText = "No";
+          currentReaction = "NO";
+          playElephantSound("NO");
+        } else {
+          responseText =
+            elephantSounds[Math.floor(Math.random() * elephantSounds.length)];
+          currentReaction = "NOISE";
+          playElephantSound("NOISE");
+        }
+
+        reactionTimer = 0;
+        updateSpeechBubble(responseText);
+      }
+
+      // Form Submit Event
+      const chatForm = document.getElementById("chat-form");
+      const chatInput = document.getElementById("chat-input");
+
+      chatForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (chatInput.value.trim() !== "") {
+          triggerElephantResponse();
+          chatInput.value = "";
+        } else {
+          triggerElephantResponse();
+        }
       });
-      const bubbleSprite = new THREE.Sprite(bubbleMat);
 
-      // Scale and position near elephant's head
-      bubbleSprite.scale.set(2.4, 1.2, 1);
-      bubbleSprite.position.set(0.9, 2.6, 0.8);
-
-      elephantGroup.add(bubbleSprite);
-
-      // --- INTERACTION & ANIMATION LOGIC ---
-      let waving = false;
-      let waveTime = 0;
-
-      // Window Resize Handler
+      // Window Resize
       window.addEventListener("resize", () => {
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
@@ -611,41 +764,68 @@
         requestAnimationFrame(animate);
 
         const elapsedTime = clock.getElapsedTime();
+        const delta = clock.getDelta();
 
-        // 1. Gentle Idle Elephant Breathing Motion
-        elephantGroup.position.y = 0.03 + Math.sin(elapsedTime * 1.8) * 0.02;
-        head.rotation.x = Math.sin(elapsedTime * 1.5) * 0.02;
-        trunkGroup.rotation.z = Math.sin(elapsedTime * 2) * 0.04;
+        // Default Idle Animation
+        let idleY = Math.sin(elapsedTime * 1.8) * 0.02;
+        elephantGroup.position.y = 0.03 + idleY;
 
-        // 2. Floating Speech Bubble Effect
-        bubbleSprite.position.y = 2.6 + Math.sin(elapsedTime * 2.5) * 0.05;
+        if (bubbleSprite) {
+          bubbleSprite.position.y = 2.6 + Math.sin(elapsedTime * 2.5) * 0.05;
+        }
 
-        // 3. Ear Waving Interaction Animation
-        if (waving) {
-          waveTime += 0.08;
-          const waveAngle = Math.sin(waveTime * 8) * 0.25;
-          earLeftGroup.rotation.y = waveAngle;
-          earRightGroup.rotation.y = -waveAngle;
+        // Reaction Animations
+        if (currentReaction) {
+          reactionTimer += 0.05;
 
-          if (waveTime > Math.PI * 2) {
-            waving = false;
-            earLeftGroup.rotation.y = 0;
-            earRightGroup.rotation.y = 0;
+          if (currentReaction === "YES") {
+            // Nodding head up and down
+            headGroup.rotation.x = Math.sin(reactionTimer * 12) * 0.25;
+            headGroup.rotation.y = 0;
+            elephantGroup.rotation.x = 0;
+
+            if (reactionTimer > Math.PI * 2) {
+              currentReaction = null;
+              headGroup.rotation.x = 0;
+            }
+          } else if (currentReaction === "NO") {
+            // Shaking head side to side
+            headGroup.rotation.y = Math.sin(reactionTimer * 12) * 0.3;
+            headGroup.rotation.x = 0;
+            elephantGroup.rotation.x = 0;
+
+            if (reactionTimer > Math.PI * 2) {
+              currentReaction = null;
+              headGroup.rotation.y = 0;
+            }
+          } else if (currentReaction === "NOISE") {
+            // Rearing up on back legs & lifting trunk
+            const moveProgress = Math.sin(reactionTimer * 3);
+            elephantGroup.rotation.x = -Math.max(0, moveProgress) * 0.25;
+            trunkGroup.rotation.x = -Math.max(0, moveProgress) * 0.6;
+            earLeftGroup.rotation.y = Math.sin(reactionTimer * 15) * 0.3;
+            earRightGroup.rotation.y = -Math.sin(reactionTimer * 15) * 0.3;
+
+            if (reactionTimer > Math.PI) {
+              currentReaction = null;
+              elephantGroup.rotation.x = 0;
+              trunkGroup.rotation.x = 0;
+              earLeftGroup.rotation.y = 0;
+              earRightGroup.rotation.y = 0;
+            }
           }
         } else {
-          // Subtle idle ear twitching
+          // Subtle idle movement
+          headGroup.rotation.x = Math.sin(elapsedTime * 1.5) * 0.02;
+          trunkGroup.rotation.z = Math.sin(elapsedTime * 2) * 0.04;
           earLeftGroup.rotation.y = Math.sin(elapsedTime * 1.2) * 0.03;
           earRightGroup.rotation.y = -Math.sin(elapsedTime * 1.2) * 0.03;
         }
 
-        // Update OrbitControls
         controls.update();
-
-        // Render Scene
         renderer.render(scene, camera);
       }
 
-      // Start animation after window loads
       window.onload = function () {
         animate();
       };

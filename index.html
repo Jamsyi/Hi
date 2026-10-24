@@ -3,373 +3,652 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bald Girl Head — 3D</title>
+    <title>3D Elephant - Kenji is Botak</title>
+    <!-- Tailwind CSS for UI Overlay -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- OrbitControls for Three.js -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Google Font -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
     <style>
-      html,
       body {
         margin: 0;
-        height: 100%;
+        padding: 0;
         overflow: hidden;
-        background: #14172b;
-        font-family:
-          system-ui,
-          -apple-system,
-          "Segoe UI",
-          sans-serif;
+        font-family: "Quicksand", sans-serif;
+        background-color: #1a1a2e;
+        user-select: none;
       }
-      canvas {
+      #webgl-container {
+        width: 100vw;
+        height: 100vh;
         display: block;
       }
-      #hint {
-        position: fixed;
-        bottom: 18px;
-        left: 50%;
-        transform: translateX(-50%);
-        color: #9aa3c7;
-        font-size: 14px;
-        letter-spacing: 0.5px;
-        pointer-events: none;
+      .speech-font {
+        font-family: "Fredoka One", cursive;
+      }
+      /* Custom CSS Animation for HTML Speech Bubble Overlay option if needed, but 3D canvas bubble is primary */
+      @keyframes float {
+        0% {
+          transform: translateY(0px) rotate(0deg);
+        }
+        50% {
+          transform: translateY(-8px) rotate(1deg);
+        }
+        100% {
+          transform: translateY(0px) rotate(0deg);
+        }
+      }
+      .animate-float {
+        animation: float 3s ease-in-out infinite;
       }
     </style>
   </head>
-  <body>
-    <div id="hint">
-      drag to rotate &nbsp;·&nbsp; scroll to zoom &nbsp;·&nbsp; auto-spinning
-    </div>
+  <body class="bg-slate-900 text-slate-100">
+    <!-- 3D WebGL Canvas Container -->
+    <div id="webgl-container"></div>
 
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-        }
-      }
-    </script>
+    <!-- Main 3D Graphics Script -->
+    <script>
+      // --- SCENE SETUP ---
+      const container = document.getElementById("webgl-container");
 
-    <script type="module">
-      import * as THREE from "three";
-      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-
-      // ---------------------------------------------------------------- scene
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x14172b);
-      scene.fog = new THREE.Fog(0x14172b, 6, 16);
+      scene.background = new THREE.Color("#1e1e2f");
+      scene.fog = new THREE.FogExp2("#1e1e2f", 0.035);
 
+      // Camera setup
       const camera = new THREE.PerspectiveCamera(
-        40,
-        innerWidth / innerHeight,
+        45,
+        window.innerWidth / window.innerHeight,
         0.1,
         100,
       );
-      camera.position.set(0, 0.35, 3.7);
+      camera.position.set(7, 5, 8);
 
-      const renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setSize(innerWidth, innerHeight);
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      // Renderer setup with soft shadows & antialiasing
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: false,
+      });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
-      document.body.appendChild(renderer.domElement);
+      renderer.toneMappingExposure = 1.1;
+      container.appendChild(renderer.domElement);
 
-      // ---------------------------------------------------------------- lights
-      scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2f55, 0.7));
+      // Controls setup
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.maxPolarAngle = Math.PI / 2 - 0.05; // Prevent camera going below floor
+      controls.minDistance = 3;
+      controls.maxDistance = 15;
+      controls.target.set(0, 1.2, 0);
 
-      const key = new THREE.DirectionalLight(0xffffff, 1.8);
-      key.position.set(2.5, 3.2, 3);
-      key.castShadow = true;
-      key.shadow.mapSize.set(1024, 1024);
-      key.shadow.camera.near = 0.5;
-      key.shadow.camera.far = 20;
-      key.shadow.camera.left = -5;
-      key.shadow.camera.right = 5;
-      key.shadow.camera.top = 5;
-      key.shadow.camera.bottom = -5;
-      key.shadow.bias = -0.0005;
-      scene.add(key);
+      // --- LIGHTING ---
+      // Soft Ambient Light
+      const ambientLight = new THREE.AmbientLight("#fff5ea", 0.6);
+      scene.add(ambientLight);
 
-      const rim = new THREE.DirectionalLight(0xffd9b0, 1.5);
-      rim.position.set(-2.8, 1.6, -3.2);
-      scene.add(rim);
+      // Key Light (Sunlight through window)
+      const sunLight = new THREE.DirectionalLight("#fffaed", 1.2);
+      sunLight.position.set(6, 8, 5);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 0.5;
+      sunLight.shadow.camera.far = 20;
+      sunLight.shadow.camera.left = -5;
+      sunLight.shadow.camera.right = 5;
+      sunLight.shadow.camera.top = 5;
+      sunLight.shadow.camera.bottom = -5;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
 
-      const fill = new THREE.DirectionalLight(0x9db4ff, 0.5);
-      fill.position.set(-2.2, 1.0, 3.0);
-      scene.add(fill);
+      // Warm Cozy Interior Lamp Light
+      const lampLight = new THREE.PointLight("#ffaa44", 1.5, 8);
+      lampLight.position.set(-2.2, 2.5, -2.2);
+      lampLight.castShadow = true;
+      scene.add(lampLight);
 
-      // ---------------------------------------------------------------- ground
-      const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(30, 30),
-        new THREE.ShadowMaterial({ opacity: 0.35 }),
-      );
-      ground.rotation.x = -Math.PI / 2;
-      ground.position.y = -2.0;
-      ground.receiveShadow = true;
-      scene.add(ground);
+      // Soft Fill Light for Elephant Face
+      const fillLight = new THREE.DirectionalLight("#a3c2f0", 0.4);
+      fillLight.position.set(-4, 3, 4);
+      scene.add(fillLight);
 
-      // ---------------------------------------------------------------- materials
-      const skinMat = new THREE.MeshPhysicalMaterial({
-        color: 0xf0c19a,
-        roughness: 0.55,
-        clearcoat: 0.35, // soft shine on the bald scalp
-        clearcoatRoughness: 0.35,
-        sheen: 0.25,
-        sheenColor: new THREE.Color(0xffd9c4),
-      });
-      const skinShade = new THREE.MeshStandardMaterial({
-        color: 0xdfa97e,
-        roughness: 0.65,
-      });
-      const eyeWhite = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        roughness: 0.25,
-      });
-      const irisMat = new THREE.MeshStandardMaterial({
-        color: 0x6b4a2f,
+      // --- MATERIALS ---
+      const matFloor = new THREE.MeshStandardMaterial({
+        color: "#8d5524",
         roughness: 0.4,
+        metalness: 0.1,
       });
-      const pupilMat = new THREE.MeshStandardMaterial({
-        color: 0x1b1512,
-        roughness: 0.3,
-      });
-      const lipMat = new THREE.MeshStandardMaterial({
-        color: 0xc96f68,
-        roughness: 0.5,
-      });
-      const browMat = new THREE.MeshStandardMaterial({
-        color: 0x4a3320,
-        roughness: 0.7,
-      });
-      const lashMat = new THREE.MeshStandardMaterial({
-        color: 0x2b2018,
-        roughness: 0.6,
-      });
-      const topMat = new THREE.MeshStandardMaterial({
-        color: 0x8a5bb5,
-        roughness: 0.7,
-      });
-
-      // ---------------------------------------------------------------- model
-      const headGroup = new THREE.Group();
-      scene.add(headGroup);
-      const add = (mesh, parent = headGroup) => {
-        parent.add(mesh);
-        return mesh;
-      };
-
-      // skull (slightly taller than wide = feminine, smooth & bald)
-      const skull = new THREE.Mesh(
-        new THREE.SphereGeometry(1, 64, 64),
-        skinMat,
-      );
-      skull.scale.set(1.0, 1.18, 1.0);
-      skull.position.y = 0.05;
-      skull.castShadow = true;
-      add(skull);
-
-      // neck
-      const neck = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.34, 0.37, 0.6, 32),
-        skinShade,
-      );
-      neck.position.y = -1.1;
-      neck.castShadow = true;
-      add(neck);
-
-      // shoulders + top (bust)
-      const shoulders = new THREE.Mesh(
-        new THREE.SphereGeometry(1.12, 48, 32),
-        topMat,
-      );
-      shoulders.scale.set(1.0, 0.62, 0.82);
-      shoulders.position.y = -1.5;
-      shoulders.castShadow = true;
-      add(shoulders);
-
-      const bust = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.0, 1.18, 0.9, 48),
-        topMat,
-      );
-      bust.position.y = -2.05;
-      bust.castShadow = true;
-      add(bust);
-
-      // ears
-      function makeEar(side) {
-        const ear = new THREE.Mesh(
-          new THREE.SphereGeometry(0.16, 32, 32),
-          skinMat,
-        );
-        ear.scale.set(0.42, 1.0, 0.55);
-        ear.position.set(side * 1.0, 0.02, 0.0);
-        ear.rotation.y = side * 0.35;
-        ear.castShadow = true;
-        add(ear);
-      }
-      makeEar(1);
-      makeEar(-1);
-
-      // eyes (white, iris, pupil, highlight)
-      function makeEye(side) {
-        const x = side * 0.36;
-        const y = 0.3;
-
-        const white = new THREE.Mesh(
-          new THREE.SphereGeometry(0.125, 32, 32),
-          eyeWhite,
-        );
-        white.position.set(x, y, 0.87);
-        add(white);
-
-        const iris = new THREE.Mesh(
-          new THREE.SphereGeometry(0.06, 32, 32),
-          irisMat,
-        );
-        iris.position.set(x, y + 0.005, 0.955);
-        add(iris);
-
-        const pupil = new THREE.Mesh(
-          new THREE.SphereGeometry(0.032, 24, 24),
-          pupilMat,
-        );
-        pupil.position.set(x, y + 0.005, 1.0);
-        add(pupil);
-
-        const glint = new THREE.Mesh(
-          new THREE.SphereGeometry(0.013, 16, 16),
-          new THREE.MeshBasicMaterial({ color: 0xffffff }),
-        );
-        glint.position.set(x + 0.022, y + 0.035, 1.01);
-        add(glint);
-
-        // upper eyelid (a subtle lid line over the eye)
-        const lid = new THREE.Mesh(
-          new THREE.TorusGeometry(0.13, 0.014, 12, 24, Math.PI),
-          skinShade,
-        );
-        lid.position.set(x, y + 0.055, 0.94);
-        lid.rotation.set(-0.35, 0, 0);
-        add(lid);
-
-        // eyelashes
-        const lash = new THREE.Mesh(
-          new THREE.TorusGeometry(0.14, 0.012, 12, 24, Math.PI * 0.85),
-          lashMat,
-        );
-        lash.position.set(x, y + 0.07, 0.955);
-        lash.rotation.set(-0.15, 0, 0);
-        add(lash);
-      }
-      makeEye(1);
-      makeEye(-1);
-
-      // eyebrows (curved tubes, mirrored)
-      function makeBrow(side) {
-        const x0 = side * 0.22;
-        const pts = [
-          new THREE.Vector3(x0, 0.545, 1.0),
-          new THREE.Vector3(side * 0.12, 0.6, 0.995),
-          new THREE.Vector3(0, 0.585, 0.99),
-        ];
-        if (side === 1) pts.reverse();
-        const curve = new THREE.CatmullRomCurve3(pts);
-        const brow = new THREE.Mesh(
-          new THREE.TubeGeometry(curve, 24, 0.016, 8, false),
-          browMat,
-        );
-        add(brow);
-      }
-      makeBrow(1);
-      makeBrow(-1);
-
-      // nose: bridge + tip + nostrils
-      const bridge = new THREE.Mesh(
-        new THREE.SphereGeometry(0.07, 24, 24),
-        skinMat,
-      );
-      bridge.scale.set(0.8, 1.7, 0.9);
-      bridge.position.set(0, 0.05, 0.95);
-      bridge.castShadow = true;
-      add(bridge);
-
-      const tip = new THREE.Mesh(
-        new THREE.SphereGeometry(0.085, 24, 24),
-        skinMat,
-      );
-      tip.scale.set(1.3, 1.0, 1.0);
-      tip.position.set(0, -0.1, 1.02);
-      tip.castShadow = true;
-      add(tip);
-
-      const nostrilMat = new THREE.MeshStandardMaterial({
-        color: 0xb97f5e,
+      const matWallLeft = new THREE.MeshStandardMaterial({
+        color: "#e8ded1",
         roughness: 0.8,
       });
-      [1, -1].forEach((s) => {
-        const nostril = new THREE.Mesh(
-          new THREE.SphereGeometry(0.022, 16, 16),
-          nostrilMat,
-        );
-        nostril.position.set(s * 0.045, -0.17, 0.985);
-        add(nostril);
+      const matWallRight = new THREE.MeshStandardMaterial({
+        color: "#d3c5b4",
+        roughness: 0.8,
       });
-
-      // cheeks (soft blush)
-      const blushMat = new THREE.MeshStandardMaterial({
-        color: 0xe8927f,
+      const matBaseboard = new THREE.MeshStandardMaterial({
+        color: "#5c3a21",
+        roughness: 0.5,
+      });
+      const matRug = new THREE.MeshStandardMaterial({
+        color: "#c3aed6",
         roughness: 0.9,
-        transparent: true,
-        opacity: 0.5,
       });
-      [1, -1].forEach((s) => {
-        const cheek = new THREE.Mesh(
-          new THREE.SphereGeometry(0.17, 24, 24),
-          blushMat,
+      const matElephant = new THREE.MeshStandardMaterial({
+        color: "#8a9ea7",
+        roughness: 0.6,
+        flatShading: true,
+      });
+      const matElephantPink = new THREE.MeshStandardMaterial({
+        color: "#f3b0c3",
+        roughness: 0.7,
+        flatShading: true,
+      });
+      const matTusk = new THREE.MeshStandardMaterial({
+        color: "#fffdf0",
+        roughness: 0.2,
+      });
+      const matEye = new THREE.MeshBasicMaterial({ color: "#111111" });
+      const matWood = new THREE.MeshStandardMaterial({
+        color: "#5c382a",
+        roughness: 0.5,
+      });
+      const matPlant = new THREE.MeshStandardMaterial({
+        color: "#557a46",
+        roughness: 0.6,
+        flatShading: true,
+      });
+      const matPot = new THREE.MeshStandardMaterial({
+        color: "#d97757",
+        roughness: 0.7,
+      });
+      const matLampGlow = new THREE.MeshBasicMaterial({ color: "#ffea88" });
+
+      // --- ROOM CONSTRUCTION ---
+      const roomGroup = new THREE.Group();
+
+      // Floor
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(7, 0.2, 7), matFloor);
+      floor.position.y = -0.1;
+      floor.receiveShadow = true;
+      roomGroup.add(floor);
+
+      // Left Wall (Back Left)
+      const wallLeft = new THREE.Mesh(
+        new THREE.BoxGeometry(0.2, 5, 7),
+        matWallLeft,
+      );
+      wallLeft.position.set(-3.5, 2.4, 0);
+      wallLeft.receiveShadow = true;
+      roomGroup.add(wallLeft);
+
+      // Right Wall (Back Right)
+      const wallRight = new THREE.Mesh(
+        new THREE.BoxGeometry(7, 5, 0.2),
+        matWallRight,
+      );
+      wallRight.position.set(0, 2.4, -3.5);
+      wallRight.receiveShadow = true;
+      roomGroup.add(wallRight);
+
+      // Baseboards
+      const baseboard1 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.1, 0.25, 6.8),
+        matBaseboard,
+      );
+      baseboard1.position.set(-3.35, 0.125, 0);
+      roomGroup.add(baseboard1);
+
+      const baseboard2 = new THREE.Mesh(
+        new THREE.BoxGeometry(6.8, 0.25, 0.1),
+        matBaseboard,
+      );
+      baseboard2.position.set(0, 0.125, -3.35);
+      roomGroup.add(baseboard2);
+
+      // Cozy Circular Rug under Elephant
+      const rug = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.2, 2.2, 0.03, 32),
+        matRug,
+      );
+      rug.position.set(0, 0.015, 0);
+      rug.receiveShadow = true;
+      roomGroup.add(rug);
+
+      // --- FURNITURE & DECORATIONS ---
+
+      // 1. Floor Lamp in Corner
+      const lampGroup = new THREE.Group();
+      lampGroup.position.set(-2.8, 0, -2.8);
+
+      const lampBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.35, 0.4, 0.08, 16),
+        matWood,
+      );
+      lampBase.position.y = 0.04;
+      lampBase.castShadow = true;
+      lampGroup.add(lampBase);
+
+      const lampPole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04, 0.04, 2.5, 12),
+        matWood,
+      );
+      lampPole.position.y = 1.25;
+      lampPole.castShadow = true;
+      lampGroup.add(lampPole);
+
+      const lampShade = new THREE.Mesh(
+        new THREE.ConeGeometry(0.45, 0.6, 16, 1, true),
+        new THREE.MeshStandardMaterial({
+          color: "#fff1d6",
+          side: THREE.DoubleSide,
+          roughness: 0.3,
+        }),
+      );
+      lampShade.position.y = 2.4;
+      lampShade.castShadow = true;
+      lampGroup.add(lampShade);
+
+      const lampBulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 12, 12),
+        matLampGlow,
+      );
+      lampBulb.position.y = 2.35;
+      lampGroup.add(lampBulb);
+
+      roomGroup.add(lampGroup);
+
+      // 2. Small Wooden Side Table with Plant
+      const tableGroup = new THREE.Group();
+      tableGroup.position.set(2.5, 0, -2.5);
+
+      const tableTop = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.7, 0.7, 0.08, 16),
+        matWood,
+      );
+      tableTop.position.y = 0.8;
+      tableTop.castShadow = true;
+      tableTop.receiveShadow = true;
+      tableGroup.add(tableTop);
+
+      for (let i = 0; i < 3; i++) {
+        const angle = (i * Math.PI * 2) / 3;
+        const leg = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.03, 0.02, 0.8, 8),
+          matWood,
         );
-        cheek.scale.set(0.55, 0.85, 0.6);
-        cheek.position.set(s * 0.52, -0.12, 0.72);
-        add(cheek);
+        leg.position.set(Math.cos(angle) * 0.5, 0.4, Math.sin(angle) * 0.5);
+        leg.rotation.z = Math.cos(angle) * -0.15;
+        leg.rotation.x = Math.sin(angle) * 0.15;
+        leg.castShadow = true;
+        tableGroup.add(leg);
+      }
+
+      // Potted Plant on Table
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.25, 0.18, 0.3, 12),
+        matPot,
+      );
+      pot.position.y = 0.99;
+      pot.castShadow = true;
+      tableGroup.add(pot);
+
+      const plantGeo = new THREE.DodecahedronGeometry(0.25, 1);
+      const plant1 = new THREE.Mesh(plantGeo, matPlant);
+      plant1.position.set(0, 1.22, 0);
+      plant1.castShadow = true;
+      tableGroup.add(plant1);
+
+      const plant2 = new THREE.Mesh(plantGeo, matPlant);
+      plant2.position.set(0.1, 1.3, -0.05);
+      plant2.scale.set(0.7, 0.7, 0.7);
+      plant2.castShadow = true;
+      tableGroup.add(plant2);
+
+      roomGroup.add(tableGroup);
+
+      // 3. Wall Painting / Frame
+      const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(1.6, 2.0, 0.05),
+        matWood,
+      );
+      frame.position.set(0, 2.8, -3.38);
+      frame.castShadow = true;
+
+      const canvasMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.4, 1.8),
+        new THREE.MeshBasicMaterial({ color: "#f7d6bf" }),
+      );
+      canvasMesh.position.set(0, 2.8, -3.35);
+
+      // Abstract art inside frame
+      const artCircle = new THREE.Mesh(
+        new THREE.CircleGeometry(0.4, 16),
+        new THREE.MeshBasicMaterial({ color: "#e76f51" }),
+      );
+      artCircle.position.set(-0.2, 2.9, -3.34);
+
+      const artCircle2 = new THREE.Mesh(
+        new THREE.CircleGeometry(0.25, 16),
+        new THREE.MeshBasicMaterial({ color: "#2a9d8f" }),
+      );
+      artCircle2.position.set(0.2, 2.6, -3.34);
+
+      roomGroup.add(frame);
+      roomGroup.add(canvasMesh);
+      roomGroup.add(artCircle);
+      roomGroup.add(artCircle2);
+
+      scene.add(roomGroup);
+
+      // --- STYLIZED LOW-POLY ELEPHANT ---
+      const elephantGroup = new THREE.Group();
+      elephantGroup.position.set(0, 0.03, 0);
+
+      // Body
+      const bodyGeo = new THREE.SphereGeometry(0.95, 12, 10);
+      bodyGeo.scale(1, 0.95, 1.15);
+      const body = new THREE.Mesh(bodyGeo, matElephant);
+      body.position.y = 1.05;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      elephantGroup.add(body);
+
+      // Head
+      const headGeo = new THREE.SphereGeometry(0.7, 10, 10);
+      headGeo.scale(0.95, 0.95, 0.95);
+      const head = new THREE.Mesh(headGeo, matElephant);
+      head.position.set(0, 1.6, 0.75);
+      head.castShadow = true;
+      elephantGroup.add(head);
+
+      // Cute Cheeks / Blush
+      const matCheek = new THREE.MeshBasicMaterial({
+        color: "#ffb3c1",
+        transparent: true,
+        opacity: 0.6,
+      });
+      const cheekL = new THREE.Mesh(
+        new THREE.CircleGeometry(0.12, 12),
+        matCheek,
+      );
+      cheekL.position.set(0.45, 1.5, 1.3);
+      cheekL.rotation.y = 0.3;
+      elephantGroup.add(cheekL);
+
+      const cheekR = new THREE.Mesh(
+        new THREE.CircleGeometry(0.12, 12),
+        matCheek,
+      );
+      cheekR.position.set(-0.45, 1.5, 1.3);
+      cheekR.rotation.y = -0.3;
+      elephantGroup.add(cheekR);
+
+      // Eyes
+      const eyeGeo = new THREE.SphereGeometry(0.06, 8, 8);
+      const eyeL = new THREE.Mesh(eyeGeo, matEye);
+      eyeL.position.set(0.35, 1.7, 1.32);
+      elephantGroup.add(eyeL);
+
+      const eyeR = new THREE.Mesh(eyeGeo, matEye);
+      eyeR.position.set(-0.35, 1.7, 1.32);
+      elephantGroup.add(eyeR);
+
+      // Ears (Left & Right Groups for Animation)
+      const earLeftGroup = new THREE.Group();
+      earLeftGroup.position.set(0.55, 1.75, 0.7);
+
+      const earGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.06, 12);
+      earGeo.scale(1, 1, 0.15);
+      const earL = new THREE.Mesh(earGeo, matElephant);
+      earL.rotation.z = -Math.PI / 6;
+      earL.rotation.y = -Math.PI / 8;
+      earL.position.set(0.3, 0, 0);
+      earL.castShadow = true;
+      earLeftGroup.add(earL);
+
+      // Inner Pink Ear
+      const innerEarL = new THREE.Mesh(earGeo, matElephantPink);
+      innerEarL.scale.set(0.7, 0.7, 1.1);
+      innerEarL.rotation.z = -Math.PI / 6;
+      innerEarL.rotation.y = -Math.PI / 8;
+      innerEarL.position.set(0.3, 0, 0.01);
+      earLeftGroup.add(innerEarL);
+
+      elephantGroup.add(earLeftGroup);
+
+      const earRightGroup = new THREE.Group();
+      earRightGroup.position.set(-0.55, 1.75, 0.7);
+
+      const earR = new THREE.Mesh(earGeo, matElephant);
+      earR.rotation.z = Math.PI / 6;
+      earR.rotation.y = Math.PI / 8;
+      earR.position.set(-0.3, 0, 0);
+      earR.castShadow = true;
+      earRightGroup.add(earR);
+
+      const innerEarR = new THREE.Mesh(earGeo, matElephantPink);
+      innerEarR.scale.set(0.7, 0.7, 1.1);
+      innerEarR.rotation.z = Math.PI / 6;
+      innerEarR.rotation.y = Math.PI / 8;
+      innerEarR.position.set(-0.3, 0, 0.01);
+      earRightGroup.add(innerEarR);
+
+      elephantGroup.add(earRightGroup);
+
+      // Trunk (Curved upwards playfully)
+      const trunkGroup = new THREE.Group();
+      trunkGroup.position.set(0, 1.45, 1.35);
+
+      const trunkSeg1 = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.14, 0.35, 10),
+        matElephant,
+      );
+      trunkSeg1.position.set(0, -0.1, 0.1);
+      trunkSeg1.rotation.x = Math.PI / 4;
+      trunkSeg1.castShadow = true;
+      trunkGroup.add(trunkSeg1);
+
+      const trunkSeg2 = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.11, 0.35, 10),
+        matElephant,
+      );
+      trunkSeg2.position.set(0, -0.12, 0.32);
+      trunkSeg2.rotation.x = Math.PI / 2;
+      trunkSeg2.castShadow = true;
+      trunkGroup.add(trunkSeg2);
+
+      const trunkSeg3 = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.08, 0.3, 10),
+        matElephant,
+      );
+      trunkSeg3.position.set(0, 0.05, 0.45);
+      trunkSeg3.rotation.x = -Math.PI / 4;
+      trunkSeg3.castShadow = true;
+      trunkGroup.add(trunkSeg3);
+
+      elephantGroup.add(trunkGroup);
+
+      // Tusks
+      const tuskGeo = new THREE.ConeGeometry(0.05, 0.3, 8);
+      const tuskL = new THREE.Mesh(tuskGeo, matTusk);
+      tuskL.position.set(0.2, 1.4, 1.3);
+      tuskL.rotation.x = -Math.PI / 3;
+      tuskL.rotation.y = 0.2;
+      elephantGroup.add(tuskL);
+
+      const tuskR = new THREE.Mesh(tuskGeo, matTusk);
+      tuskR.position.set(-0.2, 1.4, 1.3);
+      tuskR.rotation.x = -Math.PI / 3;
+      tuskR.rotation.y = -0.2;
+      elephantGroup.add(tuskR);
+
+      // Legs (Cute thick stubby legs)
+      const legGeo = new THREE.CylinderGeometry(0.24, 0.26, 0.65, 10);
+
+      const legFL = new THREE.Mesh(legGeo, matElephant);
+      legFL.position.set(0.55, 0.32, 0.65);
+      legFL.castShadow = true;
+      elephantGroup.add(legFL);
+
+      const legFR = new THREE.Mesh(legGeo, matElephant);
+      legFR.position.set(-0.55, 0.32, 0.65);
+      legFR.castShadow = true;
+      elephantGroup.add(legFR);
+
+      const legBL = new THREE.Mesh(legGeo, matElephant);
+      legBL.position.set(0.6, 0.32, -0.55);
+      legBL.castShadow = true;
+      elephantGroup.add(legBL);
+
+      const legBR = new THREE.Mesh(legGeo, matElephant);
+      legBR.position.set(-0.6, 0.32, -0.55);
+      legBR.castShadow = true;
+      elephantGroup.add(legBR);
+
+      // Tail
+      const tail = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.02, 0.5, 8),
+        matElephant,
+      );
+      tail.position.set(0, 0.9, -1.1);
+      tail.rotation.x = -Math.PI / 6;
+      elephantGroup.add(tail);
+
+      scene.add(elephantGroup);
+
+      // --- SPEECH BUBBLE CREATION (Dynamic Canvas Texture in 3D) ---
+      function createSpeechBubbleTexture(text) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 256;
+        const ctx = canvas.getContext("2d");
+
+        // Background bubble path
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#2b2d42";
+        ctx.lineWidth = 10;
+
+        // Draw rounded rectangle
+        const x = 20,
+          y = 20,
+          w = 472,
+          h = 170,
+          radius = 35;
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        // Speech tail pointer
+        ctx.lineTo(x + 120, y + h);
+        ctx.lineTo(x + 80, y + h + 45);
+        ctx.lineTo(x + 70, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+
+        ctx.fill();
+        ctx.stroke();
+
+        // Text Styling
+        ctx.fillStyle = "#1e293b";
+        ctx.font =
+          'bold 44px "Comic Sans MS", "Fredoka One", cursive, sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, w / 2 + 10, h / 2 + 10);
+
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.needsUpdate = true;
+        return texture;
+      }
+
+      // Create Speech Bubble Mesh in 3D
+      const bubbleTexture = createSpeechBubbleTexture("Kenji is botak");
+      const bubbleMat = new THREE.SpriteMaterial({
+        map: bubbleTexture,
+        transparent: true,
+      });
+      const bubbleSprite = new THREE.Sprite(bubbleMat);
+
+      // Scale and position near elephant's head
+      bubbleSprite.scale.set(2.4, 1.2, 1);
+      bubbleSprite.position.set(0.9, 2.6, 0.8);
+
+      elephantGroup.add(bubbleSprite);
+
+      // --- INTERACTION & ANIMATION LOGIC ---
+      let waving = false;
+      let waveTime = 0;
+
+      // Window Resize Handler
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
-      // lips
-      const upperLip = new THREE.Mesh(
-        new THREE.SphereGeometry(0.09, 24, 24),
-        lipMat,
-      );
-      upperLip.scale.set(2.2, 0.55, 0.55);
-      upperLip.position.set(0, -0.4, 0.95);
-      add(upperLip);
-
-      const lowerLip = new THREE.Mesh(
-        new THREE.SphereGeometry(0.09, 24, 24),
-        lipMat,
-      );
-      lowerLip.scale.set(1.7, 0.65, 0.55);
-      lowerLip.position.set(0, -0.47, 0.97);
-      add(lowerLip);
-
-      // ---------------------------------------------------------------- controls & loop
-      const controls = new OrbitControls(camera, renderer.domElement);
-      controls.target.set(0, 0.05, 0);
-      controls.enableDamping = true;
-      controls.dampingFactor = 0.08;
-      controls.autoRotate = true; // the "spinning"
-      controls.autoRotateSpeed = 1.7;
-      controls.minDistance = 2.3;
-      controls.maxDistance = 7;
-      controls.maxPolarAngle = Math.PI * 0.78;
+      // --- ANIMATION LOOP ---
+      const clock = new THREE.Clock();
 
       function animate() {
         requestAnimationFrame(animate);
+
+        const elapsedTime = clock.getElapsedTime();
+
+        // 1. Gentle Idle Elephant Breathing Motion
+        elephantGroup.position.y = 0.03 + Math.sin(elapsedTime * 1.8) * 0.02;
+        head.rotation.x = Math.sin(elapsedTime * 1.5) * 0.02;
+        trunkGroup.rotation.z = Math.sin(elapsedTime * 2) * 0.04;
+
+        // 2. Floating Speech Bubble Effect
+        bubbleSprite.position.y = 2.6 + Math.sin(elapsedTime * 2.5) * 0.05;
+
+        // 3. Ear Waving Interaction Animation
+        if (waving) {
+          waveTime += 0.08;
+          const waveAngle = Math.sin(waveTime * 8) * 0.25;
+          earLeftGroup.rotation.y = waveAngle;
+          earRightGroup.rotation.y = -waveAngle;
+
+          if (waveTime > Math.PI * 2) {
+            waving = false;
+            earLeftGroup.rotation.y = 0;
+            earRightGroup.rotation.y = 0;
+          }
+        } else {
+          // Subtle idle ear twitching
+          earLeftGroup.rotation.y = Math.sin(elapsedTime * 1.2) * 0.03;
+          earRightGroup.rotation.y = -Math.sin(elapsedTime * 1.2) * 0.03;
+        }
+
+        // Update OrbitControls
         controls.update();
+
+        // Render Scene
         renderer.render(scene, camera);
       }
-      animate();
 
-      addEventListener("resize", () => {
-        camera.aspect = innerWidth / innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(innerWidth, innerHeight);
-      });
+      // Start animation after window loads
+      window.onload = function () {
+        animate();
+      };
     </script>
   </body>
 </html>

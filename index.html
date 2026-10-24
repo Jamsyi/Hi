@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>3D Elephant - Talking Ben Style</title>
-    <!-- Tailwind CSS for UI Overlay -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Three.js Library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <!-- OrbitControls for Three.js -->
+    <!-- OrbitControls -->
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <!-- Google Font -->
+    <!-- Google Fonts -->
     <link
       href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;700&display=swap"
       rel="stylesheet"
@@ -32,21 +32,23 @@
       .font-fredoka {
         font-family: "Fredoka One", cursive;
       }
-      /* Custom Glassmorphism UI */
       .glass-panel {
-        background: rgba(30, 30, 47, 0.75);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
+        background: rgba(30, 30, 47, 0.85);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
         border: 1px solid rgba(255, 255, 255, 0.15);
       }
     </style>
   </head>
   <body class="bg-slate-900 text-slate-100">
-    <!-- 3D WebGL Canvas Container -->
+    <!-- WebGL Canvas Container -->
     <div id="webgl-container"></div>
 
-    <!-- Floating Chat Interface Overlay -->
-    <div class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[92%] max-w-lg z-10">
+    <!-- Floating Chat Input -->
+    <div
+      id="chat-container"
+      class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[92%] max-w-lg z-10 transition-opacity duration-500"
+    >
       <form
         id="chat-form"
         class="glass-panel rounded-full p-2 pl-5 flex items-center shadow-2xl transition-all duration-300 focus-within:ring-2 focus-within:ring-purple-400/50"
@@ -78,30 +80,49 @@
       </form>
     </div>
 
-    <!-- Main 3D Graphics & Logic Script -->
+    <!-- Exploded Notification Modal -->
+    <div
+      id="exploded-modal"
+      class="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 opacity-0 pointer-events-none transition-opacity duration-700"
+    >
+      <div
+        class="glass-panel p-8 rounded-3xl max-w-sm w-[90%] text-center shadow-2xl transform scale-90 transition-transform duration-500"
+        id="modal-card"
+      >
+        <div class="text-5xl mb-3">💥 🐘 💥</div>
+        <h2 class="text-2xl font-fredoka text-red-400 mb-2">
+          The Elephant Exploded!
+        </h2>
+        <p class="text-slate-300 text-sm mb-6 font-medium leading-relaxed">
+          You spammed him way too fast! Refresh the page to assemble him back
+          together.
+        </p>
+        <button
+          onclick="window.location.reload()"
+          class="bg-gradient-to-r from-red-500 to-pink-600 hover:from-red-600 hover:to-pink-700 text-white font-fredoka px-8 py-3 rounded-full shadow-lg hover:scale-105 active:scale-95 transition-all duration-200"
+        >
+          Refresh Page
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Logic -->
     <script>
-      // --- WEB AUDIO SYNTHESIZER FOR SOUND EFFECTS ---
+      // --- AUDIO SYNTHESIZER ---
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       let audioCtx = null;
 
       function initAudio() {
-        if (!audioCtx) {
-          audioCtx = new AudioCtx();
-        }
-        if (audioCtx.state === "suspended") {
-          audioCtx.resume();
-        }
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
       }
 
-      // Synthesize Ben-style "Yes", "No", and Elephant Sounds
-      function playElephantSound(type) {
+      function playSound(type) {
         initAudio();
         if (!audioCtx) return;
-
         const now = audioCtx.currentTime;
 
         if (type === "YES") {
-          // Upbeat synthesized double-chirp ("Yes!")
           const osc1 = audioCtx.createOscillator();
           const gain1 = audioCtx.createGain();
           osc1.type = "triangle";
@@ -126,7 +147,6 @@
           osc2.start(now + 0.12);
           osc2.stop(now + 0.35);
         } else if (type === "NO") {
-          // Low, sulky synthesized double-buzz ("No.")
           const osc1 = audioCtx.createOscillator();
           const gain1 = audioCtx.createGain();
           osc1.type = "sawtooth";
@@ -150,28 +170,47 @@
           gain2.connect(audioCtx.destination);
           osc2.start(now + 0.22);
           osc2.stop(now + 0.48);
-        } else {
-          // Synthesized Elephant Trumpet Noise ("PAWOO!")
+        } else if (type === "WARN") {
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
-
-          // Frequency sweep mimicking trumpet growl/vibrato
+          osc.type = "square";
+          osc.frequency.setValueAtTime(600, now);
+          osc.frequency.linearRampToValueAtTime(850, now + 0.1);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        } else if (type === "BOOM") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(30, now + 0.8);
+          gain.gain.setValueAtTime(0.6, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.8);
+        } else {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
           osc.type = "sawtooth";
           osc.frequency.setValueAtTime(260, now);
           osc.frequency.linearRampToValueAtTime(520, now + 0.2);
           osc.frequency.linearRampToValueAtTime(480, now + 0.5);
           osc.frequency.exponentialRampToValueAtTime(180, now + 0.85);
 
-          // Tremolo / vibrato LFO
           const lfo = audioCtx.createOscillator();
           const lfoGain = audioCtx.createGain();
-          lfo.frequency.value = 22; // Vibrato speed
-          lfoGain.gain.value = 35; // Vibrato depth
+          lfo.frequency.value = 22;
+          lfoGain.gain.value = 35;
           lfo.connect(osc.frequency);
           lfo.start(now);
           lfo.stop(now + 0.85);
 
-          // Envelope
           gain.gain.setValueAtTime(0.01, now);
           gain.gain.linearRampToValueAtTime(0.4, now + 0.15);
           gain.gain.setValueAtTime(0.4, now + 0.5);
@@ -184,14 +223,12 @@
         }
       }
 
-      // --- THREE.JS SCENE SETUP ---
+      // --- THREE.JS SETUP ---
       const container = document.getElementById("webgl-container");
-
       const scene = new THREE.Scene();
       scene.background = new THREE.Color("#1e1e2f");
       scene.fog = new THREE.FogExp2("#1e1e2f", 0.035);
 
-      // Camera setup
       const camera = new THREE.PerspectiveCamera(
         45,
         window.innerWidth / window.innerHeight,
@@ -200,11 +237,7 @@
       );
       camera.position.set(7, 5, 8);
 
-      // Renderer setup
-      const renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        alpha: false,
-      });
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.shadowMap.enabled = true;
@@ -213,7 +246,6 @@
       renderer.toneMappingExposure = 1.1;
       container.appendChild(renderer.domElement);
 
-      // Controls setup
       const controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.05;
@@ -222,7 +254,7 @@
       controls.maxDistance = 15;
       controls.target.set(0, 1.2, 0);
 
-      // --- LIGHTING ---
+      // Lights
       const ambientLight = new THREE.AmbientLight("#fff5ea", 0.6);
       scene.add(ambientLight);
 
@@ -231,54 +263,62 @@
       sunLight.castShadow = true;
       sunLight.shadow.mapSize.width = 2048;
       sunLight.shadow.mapSize.height = 2048;
-      sunLight.shadow.camera.near = 0.5;
-      sunLight.shadow.camera.far = 20;
-      sunLight.shadow.camera.left = -5;
-      sunLight.shadow.camera.right = 5;
-      sunLight.shadow.camera.top = 5;
-      sunLight.shadow.camera.bottom = -5;
-      sunLight.shadow.bias = -0.0005;
       scene.add(sunLight);
 
       const lampLight = new THREE.PointLight("#ffaa44", 1.5, 8);
-      lampLight.position.set(-2.2, 2.5, -2.2);
+      lampLight.position.set(-2.5, 2.5, -2.5);
       lampLight.castShadow = true;
       scene.add(lampLight);
 
-      const fillLight = new THREE.DirectionalLight("#a3c2f0", 0.4);
-      fillLight.position.set(-4, 3, 4);
-      scene.add(fillLight);
-
-      // --- MATERIALS ---
+      // Materials
       const matFloor = new THREE.MeshStandardMaterial({
         color: "#8d5524",
         roughness: 0.4,
-        metalness: 0.1,
       });
-      const matWallLeft = new THREE.MeshStandardMaterial({
+      const matWallL = new THREE.MeshStandardMaterial({
         color: "#e8ded1",
         roughness: 0.8,
       });
-      const matWallRight = new THREE.MeshStandardMaterial({
+      const matWallR = new THREE.MeshStandardMaterial({
         color: "#d3c5b4",
         roughness: 0.8,
-      });
-      const matBaseboard = new THREE.MeshStandardMaterial({
-        color: "#5c3a21",
-        roughness: 0.5,
       });
       const matRug = new THREE.MeshStandardMaterial({
         color: "#c3aed6",
         roughness: 0.9,
       });
+      const matWood = new THREE.MeshStandardMaterial({
+        color: "#5c382a",
+        roughness: 0.5,
+      });
+      const matDarkWood = new THREE.MeshStandardMaterial({
+        color: "#3d2317",
+        roughness: 0.4,
+      });
+      const matFabric = new THREE.MeshStandardMaterial({
+        color: "#de6b48",
+        roughness: 0.7,
+      });
+      const matSoil = new THREE.MeshStandardMaterial({
+        color: "#3e2723",
+        roughness: 0.9,
+      });
+      const matStem = new THREE.MeshStandardMaterial({
+        color: "#2d6a4f",
+        roughness: 0.6,
+      });
+      const matLeaf = new THREE.MeshStandardMaterial({
+        color: "#40916c",
+        roughness: 0.4,
+        side: THREE.DoubleSide,
+      });
+      const matPot = new THREE.MeshStandardMaterial({
+        color: "#e07a5f",
+        roughness: 0.6,
+      });
       const matElephant = new THREE.MeshStandardMaterial({
         color: "#8a9ea7",
         roughness: 0.6,
-        flatShading: true,
-      });
-      const matElephantPink = new THREE.MeshStandardMaterial({
-        color: "#f3b0c3",
-        roughness: 0.7,
         flatShading: true,
       });
       const matTusk = new THREE.MeshStandardMaterial({
@@ -286,300 +326,289 @@
         roughness: 0.2,
       });
       const matEye = new THREE.MeshBasicMaterial({ color: "#111111" });
-      const matWood = new THREE.MeshStandardMaterial({
-        color: "#5c382a",
-        roughness: 0.5,
-      });
-      const matPlant = new THREE.MeshStandardMaterial({
-        color: "#557a46",
-        roughness: 0.6,
-        flatShading: true,
-      });
-      const matPot = new THREE.MeshStandardMaterial({
-        color: "#d97757",
-        roughness: 0.7,
-      });
-      const matLampGlow = new THREE.MeshBasicMaterial({ color: "#ffea88" });
 
-      // --- ROOM CONSTRUCTION ---
-      const roomGroup = new THREE.Group();
-
-      // Floor
+      // Room
+      const room = new THREE.Group();
       const floor = new THREE.Mesh(new THREE.BoxGeometry(7, 0.2, 7), matFloor);
       floor.position.y = -0.1;
       floor.receiveShadow = true;
-      roomGroup.add(floor);
+      room.add(floor);
 
-      // Left Wall
-      const wallLeft = new THREE.Mesh(
-        new THREE.BoxGeometry(0.2, 5, 7),
-        matWallLeft,
-      );
-      wallLeft.position.set(-3.5, 2.4, 0);
-      wallLeft.receiveShadow = true;
-      roomGroup.add(wallLeft);
+      const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 5, 7), matWallL);
+      wallL.position.set(-3.5, 2.4, 0);
+      wallL.receiveShadow = true;
+      room.add(wallL);
 
-      // Right Wall
-      const wallRight = new THREE.Mesh(
-        new THREE.BoxGeometry(7, 5, 0.2),
-        matWallRight,
-      );
-      wallRight.position.set(0, 2.4, -3.5);
-      wallRight.receiveShadow = true;
-      roomGroup.add(wallRight);
+      const wallR = new THREE.Mesh(new THREE.BoxGeometry(7, 5, 0.2), matWallR);
+      wallR.position.set(0, 2.4, -3.5);
+      wallR.receiveShadow = true;
+      room.add(wallR);
 
-      // Baseboards
-      const baseboard1 = new THREE.Mesh(
-        new THREE.BoxGeometry(0.1, 0.25, 6.8),
-        matBaseboard,
-      );
-      baseboard1.position.set(-3.35, 0.125, 0);
-      roomGroup.add(baseboard1);
-
-      const baseboard2 = new THREE.Mesh(
-        new THREE.BoxGeometry(6.8, 0.25, 0.1),
-        matBaseboard,
-      );
-      baseboard2.position.set(0, 0.125, -3.35);
-      roomGroup.add(baseboard2);
-
-      // Rug
       const rug = new THREE.Mesh(
         new THREE.CylinderGeometry(2.2, 2.2, 0.03, 32),
         matRug,
       );
       rug.position.set(0, 0.015, 0);
       rug.receiveShadow = true;
-      roomGroup.add(rug);
+      room.add(rug);
 
-      // --- FURNITURE & DECORATIONS ---
-      // Lamp
+      // 1. Cozy Armchair
+      const chairGroup = new THREE.Group();
+      chairGroup.position.set(-2.2, 0, -2.0);
+      chairGroup.rotation.y = Math.PI / 4;
+
+      const seat = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 0.35, 1.1),
+        matFabric,
+      );
+      seat.position.y = 0.4;
+      seat.castShadow = true;
+      chairGroup.add(seat);
+
+      const backrest = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 1.1, 0.3),
+        matFabric,
+      );
+      backrest.position.set(0, 0.95, -0.4);
+      backrest.castShadow = true;
+      chairGroup.add(backrest);
+
+      const armL = new THREE.Mesh(
+        new THREE.BoxGeometry(0.25, 0.6, 1.1),
+        matFabric,
+      );
+      armL.position.set(-0.55, 0.65, 0);
+      armL.castShadow = true;
+      chairGroup.add(armL);
+
+      const armR = new THREE.Mesh(
+        new THREE.BoxGeometry(0.25, 0.6, 1.1),
+        matFabric,
+      );
+      armR.position.set(0.55, 0.65, 0);
+      armR.castShadow = true;
+      chairGroup.add(armR);
+
+      for (let x of [-0.45, 0.45]) {
+        for (let z of [-0.4, 0.4]) {
+          const leg = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.04, 0.02, 0.3, 8),
+            matWood,
+          );
+          leg.position.set(x, 0.15, z);
+          leg.castShadow = true;
+          chairGroup.add(leg);
+        }
+      }
+      room.add(chairGroup);
+
+      // 2. Bookshelf
+      const shelfGroup = new THREE.Group();
+      shelfGroup.position.set(2.4, 0, -3.1);
+
+      const frameL = new THREE.Mesh(
+        new THREE.BoxGeometry(0.1, 2.6, 0.7),
+        matDarkWood,
+      );
+      frameL.position.set(-0.8, 1.3, 0);
+      frameL.castShadow = true;
+      shelfGroup.add(frameL);
+
+      const frameR = new THREE.Mesh(
+        new THREE.BoxGeometry(0.1, 2.6, 0.7),
+        matDarkWood,
+      );
+      frameR.position.set(0.8, 1.3, 0);
+      frameR.castShadow = true;
+      shelfGroup.add(frameR);
+
+      for (let y of [0.2, 0.9, 1.6, 2.3]) {
+        const board = new THREE.Mesh(
+          new THREE.BoxGeometry(1.6, 0.08, 0.68),
+          matDarkWood,
+        );
+        board.position.set(0, y, 0);
+        board.castShadow = true;
+        shelfGroup.add(board);
+      }
+
+      const bookColors = [
+        "#e76f51",
+        "#2a9d8f",
+        "#e9c46a",
+        "#f4a261",
+        "#457b9d",
+      ];
+      for (let i = 0; i < 6; i++) {
+        const bookMat = new THREE.MeshStandardMaterial({
+          color: bookColors[i % bookColors.length],
+        });
+        const book = new THREE.Mesh(
+          new THREE.BoxGeometry(0.1, 0.35, 0.4),
+          bookMat,
+        );
+        book.position.set(-0.5 + i * 0.16, 1.12, 0);
+        book.castShadow = true;
+        shelfGroup.add(book);
+      }
+      room.add(shelfGroup);
+
+      // 3. PROPER POTTED FLOOR PLANT
+      const plantGroup = new THREE.Group();
+      plantGroup.position.set(2.6, 0, 1.8);
+
+      const potMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.4, 0.28, 0.7, 16),
+        matPot,
+      );
+      potMesh.position.y = 0.35;
+      potMesh.castShadow = true;
+      plantGroup.add(potMesh);
+
+      const soilMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.38, 0.38, 0.05, 16),
+        matSoil,
+      );
+      soilMesh.position.y = 0.68;
+      plantGroup.add(soilMesh);
+
+      // Stems & Leaves attached properly to soil
+      const leafGeo = new THREE.SphereGeometry(0.28, 12, 12);
+      leafGeo.scale(1, 0.15, 0.5);
+
+      const stemAngles = [0, 1.25, 2.5, 3.75, 5.0];
+      stemAngles.forEach((angle) => {
+        const stemHeight = 0.5 + Math.random() * 0.3;
+        const stem = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.02, 0.03, stemHeight, 8),
+          matStem,
+        );
+        stem.position.set(
+          Math.cos(angle) * 0.12,
+          0.7 + stemHeight / 2,
+          Math.sin(angle) * 0.12,
+        );
+        stem.rotation.z = -Math.cos(angle) * 0.3;
+        stem.rotation.x = Math.sin(angle) * 0.3;
+        stem.castShadow = true;
+        plantGroup.add(stem);
+
+        const leaf = new THREE.Mesh(leafGeo, matLeaf);
+        leaf.position.set(
+          Math.cos(angle) * 0.22,
+          0.7 + stemHeight + 0.08,
+          Math.sin(angle) * 0.22,
+        );
+        leaf.rotation.y = angle;
+        leaf.rotation.x = 0.4;
+        leaf.castShadow = true;
+        plantGroup.add(leaf);
+      });
+      room.add(plantGroup);
+
+      // 4. Floor Lamp
       const lampGroup = new THREE.Group();
-      lampGroup.position.set(-2.8, 0, -2.8);
+      lampGroup.position.set(-3.0, 0, 1.5);
 
       const lampBase = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.35, 0.4, 0.08, 16),
-        matWood,
+        new THREE.CylinderGeometry(0.3, 0.35, 0.08, 16),
+        matDarkWood,
       );
       lampBase.position.y = 0.04;
-      lampBase.castShadow = true;
       lampGroup.add(lampBase);
 
       const lampPole = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.04, 0.04, 2.5, 12),
-        matWood,
+        new THREE.CylinderGeometry(0.03, 0.03, 2.4, 12),
+        matDarkWood,
       );
-      lampPole.position.y = 1.25;
-      lampPole.castShadow = true;
+      lampPole.position.y = 1.2;
       lampGroup.add(lampPole);
 
       const lampShade = new THREE.Mesh(
-        new THREE.ConeGeometry(0.45, 0.6, 16, 1, true),
+        new THREE.ConeGeometry(0.4, 0.5, 16, 1, true),
         new THREE.MeshStandardMaterial({
           color: "#fff1d6",
           side: THREE.DoubleSide,
-          roughness: 0.3,
         }),
       );
-      lampShade.position.y = 2.4;
-      lampShade.castShadow = true;
+      lampShade.position.y = 2.3;
       lampGroup.add(lampShade);
+      room.add(lampGroup);
 
-      const lampBulb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.12, 12, 12),
-        matLampGlow,
-      );
-      lampBulb.position.y = 2.35;
-      lampGroup.add(lampBulb);
-
-      roomGroup.add(lampGroup);
-
-      // Table & Plant
-      const tableGroup = new THREE.Group();
-      tableGroup.position.set(2.5, 0, -2.5);
-
-      const tableTop = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.7, 0.7, 0.08, 16),
-        matWood,
-      );
-      tableTop.position.y = 0.8;
-      tableTop.castShadow = true;
-      tableTop.receiveShadow = true;
-      tableGroup.add(tableTop);
-
-      for (let i = 0; i < 3; i++) {
-        const angle = (i * Math.PI * 2) / 3;
-        const leg = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.03, 0.02, 0.8, 8),
-          matWood,
-        );
-        leg.position.set(Math.cos(angle) * 0.5, 0.4, Math.sin(angle) * 0.5);
-        leg.rotation.z = Math.cos(angle) * -0.15;
-        leg.rotation.x = Math.sin(angle) * 0.15;
-        leg.castShadow = true;
-        tableGroup.add(leg);
-      }
-
-      const pot = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.25, 0.18, 0.3, 12),
-        matPot,
-      );
-      pot.position.y = 0.99;
-      pot.castShadow = true;
-      tableGroup.add(pot);
-
-      const plantGeo = new THREE.DodecahedronGeometry(0.25, 1);
-      const plant1 = new THREE.Mesh(plantGeo, matPlant);
-      plant1.position.set(0, 1.22, 0);
-      plant1.castShadow = true;
-      tableGroup.add(plant1);
-
-      roomGroup.add(tableGroup);
-
-      // Painting
-      const frame = new THREE.Mesh(
-        new THREE.BoxGeometry(1.6, 2.0, 0.05),
-        matWood,
-      );
-      frame.position.set(0, 2.8, -3.38);
-
-      const canvasMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.4, 1.8),
-        new THREE.MeshBasicMaterial({ color: "#f7d6bf" }),
-      );
-      canvasMesh.position.set(0, 2.8, -3.35);
-
-      roomGroup.add(frame);
-      roomGroup.add(canvasMesh);
-
-      scene.add(roomGroup);
+      scene.add(room);
 
       // --- ELEPHANT MODEL ---
       const elephantGroup = new THREE.Group();
       elephantGroup.position.set(0, 0.03, 0);
 
-      // Body
-      const bodyGeo = new THREE.SphereGeometry(0.95, 12, 10);
-      bodyGeo.scale(1, 0.95, 1.15);
-      const body = new THREE.Mesh(bodyGeo, matElephant);
+      const body = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 12, 10),
+        matElephant,
+      );
+      body.scale.set(1, 0.95, 1.15);
       body.position.y = 1.05;
       body.castShadow = true;
-      body.receiveShadow = true;
       elephantGroup.add(body);
 
-      // Head Group (Separated so we can animate head nods/shakes)
       const headGroup = new THREE.Group();
       headGroup.position.set(0, 1.6, 0.75);
 
-      const headGeo = new THREE.SphereGeometry(0.7, 10, 10);
-      headGeo.scale(0.95, 0.95, 0.95);
-      const head = new THREE.Mesh(headGeo, matElephant);
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.7, 10, 10),
+        matElephant,
+      );
       head.castShadow = true;
       headGroup.add(head);
 
-      // Cheeks
-      const matCheek = new THREE.MeshBasicMaterial({
-        color: "#ffb3c1",
-        transparent: true,
-        opacity: 0.6,
-      });
-      const cheekL = new THREE.Mesh(
-        new THREE.CircleGeometry(0.12, 12),
-        matCheek,
-      );
-      cheekL.position.set(0.45, -0.1, 0.55);
-      cheekL.rotation.y = 0.3;
-      headGroup.add(cheekL);
-
-      const cheekR = new THREE.Mesh(
-        new THREE.CircleGeometry(0.12, 12),
-        matCheek,
-      );
-      cheekR.position.set(-0.45, -0.1, 0.55);
-      cheekR.rotation.y = -0.3;
-      headGroup.add(cheekR);
-
-      // Eyes
-      const eyeGeo = new THREE.SphereGeometry(0.06, 8, 8);
-      const eyeL = new THREE.Mesh(eyeGeo, matEye);
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), matEye);
       eyeL.position.set(0.35, 0.1, 0.57);
       headGroup.add(eyeL);
 
-      const eyeR = new THREE.Mesh(eyeGeo, matEye);
+      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), matEye);
       eyeR.position.set(-0.35, 0.1, 0.57);
       headGroup.add(eyeR);
 
       // Ears
-      const earLeftGroup = new THREE.Group();
-      earLeftGroup.position.set(0.55, 0.15, -0.05);
-
       const earGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.06, 12);
       earGeo.scale(1, 1, 0.15);
+
       const earL = new THREE.Mesh(earGeo, matElephant);
-      earL.rotation.z = -Math.PI / 6;
-      earL.rotation.y = -Math.PI / 8;
-      earL.position.set(0.3, 0, 0);
-      earL.castShadow = true;
-      earLeftGroup.add(earL);
-
-      const innerEarL = new THREE.Mesh(earGeo, matElephantPink);
-      innerEarL.scale.set(0.7, 0.7, 1.1);
-      innerEarL.rotation.z = -Math.PI / 6;
-      innerEarL.rotation.y = -Math.PI / 8;
-      innerEarL.position.set(0.3, 0, 0.01);
-      earLeftGroup.add(innerEarL);
-
-      headGroup.add(earLeftGroup);
-
-      const earRightGroup = new THREE.Group();
-      earRightGroup.position.set(-0.55, 0.15, -0.05);
+      earL.position.set(0.7, 0.15, -0.05);
+      earL.rotation.set(0, -Math.PI / 8, -Math.PI / 6);
+      headGroup.add(earL);
 
       const earR = new THREE.Mesh(earGeo, matElephant);
-      earR.rotation.z = Math.PI / 6;
-      earR.rotation.y = Math.PI / 8;
-      earR.position.set(-0.3, 0, 0);
-      earR.castShadow = true;
-      earRightGroup.add(earR);
-
-      const innerEarR = new THREE.Mesh(earGeo, matElephantPink);
-      innerEarR.scale.set(0.7, 0.7, 1.1);
-      innerEarR.rotation.z = Math.PI / 6;
-      innerEarR.rotation.y = Math.PI / 8;
-      innerEarR.position.set(-0.3, 0, 0.01);
-      earRightGroup.add(innerEarR);
-
-      headGroup.add(earRightGroup);
+      earR.position.set(-0.7, 0.15, -0.05);
+      earR.rotation.set(0, Math.PI / 8, Math.PI / 6);
+      headGroup.add(earR);
 
       // Trunk
       const trunkGroup = new THREE.Group();
       trunkGroup.position.set(0, -0.15, 0.6);
 
-      const trunkSeg1 = new THREE.Mesh(
+      const t1 = new THREE.Mesh(
         new THREE.CylinderGeometry(0.18, 0.14, 0.35, 10),
         matElephant,
       );
-      trunkSeg1.position.set(0, -0.1, 0.1);
-      trunkSeg1.rotation.x = Math.PI / 4;
-      trunkSeg1.castShadow = true;
-      trunkGroup.add(trunkSeg1);
+      t1.position.set(0, -0.1, 0.1);
+      t1.rotation.x = Math.PI / 4;
+      trunkGroup.add(t1);
 
-      const trunkSeg2 = new THREE.Mesh(
+      const t2 = new THREE.Mesh(
         new THREE.CylinderGeometry(0.14, 0.11, 0.35, 10),
         matElephant,
       );
-      trunkSeg2.position.set(0, -0.12, 0.32);
-      trunkSeg2.rotation.x = Math.PI / 2;
-      trunkSeg2.castShadow = true;
-      trunkGroup.add(trunkSeg2);
+      t2.position.set(0, -0.12, 0.32);
+      t2.rotation.x = Math.PI / 2;
+      trunkGroup.add(t2);
 
-      const trunkSeg3 = new THREE.Mesh(
+      const t3 = new THREE.Mesh(
         new THREE.CylinderGeometry(0.11, 0.08, 0.3, 10),
         matElephant,
       );
-      trunkSeg3.position.set(0, 0.05, 0.45);
-      trunkSeg3.rotation.x = -Math.PI / 4;
-      trunkSeg3.castShadow = true;
-      trunkGroup.add(trunkSeg3);
+      t3.position.set(0, 0.05, 0.45);
+      t3.rotation.x = -Math.PI / 4;
+      trunkGroup.add(t3);
 
       headGroup.add(trunkGroup);
 
@@ -587,55 +616,38 @@
       const tuskGeo = new THREE.ConeGeometry(0.05, 0.3, 8);
       const tuskL = new THREE.Mesh(tuskGeo, matTusk);
       tuskL.position.set(0.2, -0.2, 0.55);
-      tuskL.rotation.x = -Math.PI / 3;
-      tuskL.rotation.y = 0.2;
+      tuskL.rotation.set(-Math.PI / 3, 0.2, 0);
       headGroup.add(tuskL);
 
       const tuskR = new THREE.Mesh(tuskGeo, matTusk);
       tuskR.position.set(-0.2, -0.2, 0.55);
-      tuskR.rotation.x = -Math.PI / 3;
-      tuskR.rotation.y = -0.2;
+      tuskR.rotation.set(-Math.PI / 3, -0.2, 0);
       headGroup.add(tuskR);
 
       elephantGroup.add(headGroup);
 
       // Legs
       const legGeo = new THREE.CylinderGeometry(0.24, 0.26, 0.65, 10);
-
       const legFL = new THREE.Mesh(legGeo, matElephant);
       legFL.position.set(0.55, 0.32, 0.65);
-      legFL.castShadow = true;
       elephantGroup.add(legFL);
 
       const legFR = new THREE.Mesh(legGeo, matElephant);
       legFR.position.set(-0.55, 0.32, 0.65);
-      legFR.castShadow = true;
       elephantGroup.add(legFR);
 
       const legBL = new THREE.Mesh(legGeo, matElephant);
       legBL.position.set(0.6, 0.32, -0.55);
-      legBL.castShadow = true;
       elephantGroup.add(legBL);
 
       const legBR = new THREE.Mesh(legGeo, matElephant);
       legBR.position.set(-0.6, 0.32, -0.55);
-      legBR.castShadow = true;
       elephantGroup.add(legBR);
-
-      // Tail
-      const tail = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.03, 0.02, 0.5, 8),
-        matElephant,
-      );
-      tail.position.set(0, 0.9, -1.1);
-      tail.rotation.x = -Math.PI / 6;
-      elephantGroup.add(tail);
 
       scene.add(elephantGroup);
 
-      // --- DYNAMIC 3D SPEECH BUBBLE ---
+      // 3D SPEECH BUBBLE
       let bubbleSprite = null;
-
       function updateSpeechBubble(text) {
         if (bubbleSprite) {
           elephantGroup.remove(bubbleSprite);
@@ -671,81 +683,258 @@
         ctx.lineTo(x, y + radius);
         ctx.quadraticCurveTo(x, y, x + radius, y);
         ctx.closePath();
-
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = "#1e293b";
-        ctx.font =
-          'bold 44px "Comic Sans MS", "Fredoka One", cursive, sans-serif';
+        ctx.font = 'bold 44px "Fredoka One", "Comic Sans MS", sans-serif';
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(text, w / 2 + 10, h / 2 + 10);
 
         const texture = new THREE.CanvasTexture(canvas);
-        texture.needsUpdate = true;
         const bubbleMat = new THREE.SpriteMaterial({
           map: texture,
           transparent: true,
         });
         bubbleSprite = new THREE.Sprite(bubbleMat);
-
         bubbleSprite.scale.set(2.4, 1.2, 1);
         bubbleSprite.position.set(0.9, 2.6, 0.8);
-
         elephantGroup.add(bubbleSprite);
       }
 
-      // Initial Speech Bubble
+      // Initial Message
       updateSpeechBubble("Address me!");
 
-      // --- TALKING BEN INTERACTION SYSTEM ---
-      const elephantSounds = ["PAWOO! 🐘", "Pwoooh!", "Prrrrt!"];
+      // --- SPAM & EXPLOSION PHYSICS SYSTEM ---
+      let lastClickTime = 0;
+      let rageLevel = 0;
+      let rageTimer = null;
+      let isExploded = false;
+      const debrisList = [];
 
-      let currentReaction = null; // 'YES', 'NO', 'NOISE'
+      function createDebrisPart(geometry, material, pos, rot) {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.copy(pos);
+        mesh.rotation.copy(rot);
+        mesh.castShadow = true;
+        scene.add(mesh);
+
+        const vx = (Math.random() - 0.5) * 8;
+        const vy = 5 + Math.random() * 6;
+        const vz = (Math.random() - 0.5) * 8;
+
+        debrisList.push({
+          mesh: mesh,
+          velocity: new THREE.Vector3(vx, vy, vz),
+          rotVelocity: new THREE.Vector3(
+            (Math.random() - 0.5) * 12,
+            (Math.random() - 0.5) * 12,
+            (Math.random() - 0.5) * 12,
+          ),
+        });
+      }
+
+      function explodeElephant() {
+        if (isExploded) return;
+        isExploded = true;
+
+        scene.remove(elephantGroup);
+        if (bubbleSprite) elephantGroup.remove(bubbleSprite);
+
+        playSound("BOOM");
+
+        const origPos = elephantGroup.position.clone();
+
+        createDebrisPart(
+          new THREE.SphereGeometry(0.7, 10, 10),
+          matElephant,
+          origPos.clone().add(new THREE.Vector3(0, 1.6, 0.75)),
+          new THREE.Euler(),
+        );
+        createDebrisPart(
+          earGeo,
+          matElephant,
+          origPos.clone().add(new THREE.Vector3(0.7, 1.75, 0.7)),
+          new THREE.Euler(),
+        );
+        createDebrisPart(
+          earGeo,
+          matElephant,
+          origPos.clone().add(new THREE.Vector3(-0.7, 1.75, 0.7)),
+          new THREE.Euler(),
+        );
+        createDebrisPart(
+          new THREE.SphereGeometry(0.6, 8, 8),
+          matElephant,
+          origPos.clone().add(new THREE.Vector3(0.3, 1.1, 0.2)),
+          new THREE.Euler(),
+        );
+        createDebrisPart(
+          new THREE.SphereGeometry(0.6, 8, 8),
+          matElephant,
+          origPos.clone().add(new THREE.Vector3(-0.3, 1.1, -0.2)),
+          new THREE.Euler(),
+        );
+        createDebrisPart(
+          legGeo,
+          matElephant,
+          origPos.clone().add(new THREE.Vector3(0.55, 0.35, 0.65)),
+          new THREE.Euler(),
+        );
+        createDebrisPart(
+          legGeo,
+          matElephant,
+          origPos.clone().add(new THREE.Vector3(-0.55, 0.35, 0.65)),
+          new THREE.Euler(),
+        );
+        createDebrisPart(
+          legGeo,
+          matElephant,
+          origPos.clone().add(new THREE.Vector3(0.6, 0.35, -0.55)),
+          new THREE.Euler(),
+        );
+        createDebrisPart(
+          legGeo,
+          matElephant,
+          origPos.clone().add(new THREE.Vector3(-0.6, 0.35, -0.55)),
+          new THREE.Euler(),
+        );
+        createDebrisPart(
+          new THREE.CylinderGeometry(0.18, 0.14, 0.35, 10),
+          matElephant,
+          origPos.clone().add(new THREE.Vector3(0, 1.4, 1.3)),
+          new THREE.Euler(),
+        );
+        createDebrisPart(
+          new THREE.CylinderGeometry(0.14, 0.11, 0.35, 10),
+          matElephant,
+          origPos.clone().add(new THREE.Vector3(0, 1.2, 1.5)),
+          new THREE.Euler(),
+        );
+        createDebrisPart(
+          tuskGeo,
+          matTusk,
+          origPos.clone().add(new THREE.Vector3(0.2, 1.3, 1.2)),
+          new THREE.Euler(),
+        );
+        createDebrisPart(
+          tuskGeo,
+          matTusk,
+          origPos.clone().add(new THREE.Vector3(-0.2, 1.3, 1.2)),
+          new THREE.Euler(),
+        );
+
+        document
+          .getElementById("chat-container")
+          .classList.add("opacity-0", "pointer-events-none");
+
+        setTimeout(() => {
+          const modal = document.getElementById("exploded-modal");
+          const card = document.getElementById("modal-card");
+          modal.classList.remove("opacity-0", "pointer-events-none");
+          card.classList.remove("scale-90");
+        }, 1200);
+      }
+
+      function updateDebrisPhysics(dt) {
+        if (!isExploded) return;
+
+        const gravity = -18;
+        const floorY = 0.1;
+
+        debrisList.forEach((item) => {
+          item.velocity.y += gravity * dt;
+
+          item.mesh.position.x += item.velocity.x * dt;
+          item.mesh.position.y += item.velocity.y * dt;
+          item.mesh.position.z += item.velocity.z * dt;
+
+          item.mesh.rotation.x += item.rotVelocity.x * dt;
+          item.mesh.rotation.y += item.rotVelocity.y * dt;
+          item.mesh.rotation.z += item.rotVelocity.z * dt;
+
+          if (item.mesh.position.y <= floorY) {
+            item.mesh.position.y = floorY;
+            item.velocity.y = -item.velocity.y * 0.45;
+            item.velocity.x *= 0.7;
+            item.velocity.z *= 0.7;
+            item.rotVelocity.multiplyScalar(0.6);
+          }
+
+          if (Math.abs(item.mesh.position.x) > 3.2) {
+            item.mesh.position.x = Math.sign(item.mesh.position.x) * 3.2;
+            item.velocity.x = -item.velocity.x * 0.5;
+          }
+          if (item.mesh.position.z < -3.2) {
+            item.mesh.position.z = -3.2;
+            item.velocity.z = -item.velocity.z * 0.5;
+          }
+        });
+      }
+
+      // --- TALKING BEN SYSTEM ---
+      const sounds = ["PAWOO! 🐘", "Pwoooh!", "Prrrrt!"];
+      let currentReaction = null;
       let reactionTimer = 0;
 
-      function triggerElephantResponse() {
-        initAudio();
+      function triggerResponse() {
+        if (isExploded) return;
 
-        // Random Ben-style choice: 0 = Yes, 1 = No, 2 = Elephant Sound
+        const now = Date.now();
+        const timeDiff = (now - lastClickTime) / 1000;
+        lastClickTime = now;
+
+        if (timeDiff < 0.8) {
+          rageLevel++;
+          playSound("WARN");
+
+          matElephant.color.setHex(0xff3333);
+          setTimeout(() => matElephant.color.setHex(0x8a9ea7), 200);
+
+          if (rageLevel >= 5) {
+            explodeElephant();
+            return;
+          }
+
+          // Reset shaking after 3 seconds of inactivity
+          if (rageTimer) clearTimeout(rageTimer);
+          rageTimer = setTimeout(() => {
+            rageLevel = 0;
+            elephantGroup.position.x = 0;
+            elephantGroup.position.z = 0;
+          }, 3000);
+        }
+
         const rand = Math.floor(Math.random() * 3);
-        let responseText = "";
-
+        let txt = "";
         if (rand === 0) {
-          responseText = "Yes";
+          txt = "Yes";
           currentReaction = "YES";
-          playElephantSound("YES");
+          playSound("YES");
         } else if (rand === 1) {
-          responseText = "No";
+          txt = "No";
           currentReaction = "NO";
-          playElephantSound("NO");
+          playSound("NO");
         } else {
-          responseText =
-            elephantSounds[Math.floor(Math.random() * elephantSounds.length)];
+          txt = sounds[Math.floor(Math.random() * sounds.length)];
           currentReaction = "NOISE";
-          playElephantSound("NOISE");
+          playSound("NOISE");
         }
 
         reactionTimer = 0;
-        updateSpeechBubble(responseText);
+        updateSpeechBubble(txt);
       }
 
-      // Form Submit Event
       const chatForm = document.getElementById("chat-form");
       const chatInput = document.getElementById("chat-input");
 
       chatForm.addEventListener("submit", (e) => {
         e.preventDefault();
-        if (chatInput.value.trim() !== "") {
-          triggerElephantResponse();
-          chatInput.value = "";
-        } else {
-          triggerElephantResponse();
-        }
+        triggerResponse();
+        chatInput.value = "";
       });
 
-      // Window Resize
       window.addEventListener("resize", () => {
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
@@ -757,73 +946,58 @@
 
       function animate() {
         requestAnimationFrame(animate);
-
-        const elapsedTime = clock.getElapsedTime();
         const delta = clock.getDelta();
+        const elapsedTime = clock.getElapsedTime();
 
-        // Default Idle Animation
-        let idleY = Math.sin(elapsedTime * 1.8) * 0.02;
-        elephantGroup.position.y = 0.03 + idleY;
+        if (!isExploded) {
+          elephantGroup.position.y = 0.03 + Math.sin(elapsedTime * 1.8) * 0.02;
+          if (bubbleSprite)
+            bubbleSprite.position.y = 2.6 + Math.sin(elapsedTime * 2.5) * 0.05;
 
-        if (bubbleSprite) {
-          bubbleSprite.position.y = 2.6 + Math.sin(elapsedTime * 2.5) * 0.05;
-        }
+          if (rageLevel > 0) {
+            elephantGroup.position.x =
+              (Math.random() - 0.5) * (rageLevel * 0.06);
+            elephantGroup.position.z =
+              (Math.random() - 0.5) * (rageLevel * 0.06);
+          } else {
+            elephantGroup.position.x = 0;
+            elephantGroup.position.z = 0;
+          }
 
-        // Reaction Animations
-        if (currentReaction) {
-          reactionTimer += 0.05;
-
-          if (currentReaction === "YES") {
-            // Nodding head up and down
-            headGroup.rotation.x = Math.sin(reactionTimer * 12) * 0.25;
-            headGroup.rotation.y = 0;
-            elephantGroup.rotation.x = 0;
-
-            if (reactionTimer > Math.PI * 2) {
-              currentReaction = null;
-              headGroup.rotation.x = 0;
-            }
-          } else if (currentReaction === "NO") {
-            // Shaking head side to side
-            headGroup.rotation.y = Math.sin(reactionTimer * 12) * 0.3;
-            headGroup.rotation.x = 0;
-            elephantGroup.rotation.x = 0;
-
-            if (reactionTimer > Math.PI * 2) {
-              currentReaction = null;
-              headGroup.rotation.y = 0;
-            }
-          } else if (currentReaction === "NOISE") {
-            // Rearing up on back legs & lifting trunk
-            const moveProgress = Math.sin(reactionTimer * 3);
-            elephantGroup.rotation.x = -Math.max(0, moveProgress) * 0.25;
-            trunkGroup.rotation.x = -Math.max(0, moveProgress) * 0.6;
-            earLeftGroup.rotation.y = Math.sin(reactionTimer * 15) * 0.3;
-            earRightGroup.rotation.y = -Math.sin(reactionTimer * 15) * 0.3;
-
-            if (reactionTimer > Math.PI) {
-              currentReaction = null;
-              elephantGroup.rotation.x = 0;
-              trunkGroup.rotation.x = 0;
-              earLeftGroup.rotation.y = 0;
-              earRightGroup.rotation.y = 0;
+          if (currentReaction) {
+            reactionTimer += 0.05;
+            if (currentReaction === "YES") {
+              headGroup.rotation.x = Math.sin(reactionTimer * 12) * 0.25;
+              if (reactionTimer > Math.PI * 2) {
+                currentReaction = null;
+                headGroup.rotation.x = 0;
+              }
+            } else if (currentReaction === "NO") {
+              headGroup.rotation.y = Math.sin(reactionTimer * 12) * 0.3;
+              if (reactionTimer > Math.PI * 2) {
+                currentReaction = null;
+                headGroup.rotation.y = 0;
+              }
+            } else if (currentReaction === "NOISE") {
+              const p = Math.sin(reactionTimer * 3);
+              elephantGroup.rotation.x = -Math.max(0, p) * 0.25;
+              trunkGroup.rotation.x = -Math.max(0, p) * 0.6;
+              if (reactionTimer > Math.PI) {
+                currentReaction = null;
+                elephantGroup.rotation.x = 0;
+                trunkGroup.rotation.x = 0;
+              }
             }
           }
         } else {
-          // Subtle idle movement
-          headGroup.rotation.x = Math.sin(elapsedTime * 1.5) * 0.02;
-          trunkGroup.rotation.z = Math.sin(elapsedTime * 2) * 0.04;
-          earLeftGroup.rotation.y = Math.sin(elapsedTime * 1.2) * 0.03;
-          earRightGroup.rotation.y = -Math.sin(elapsedTime * 1.2) * 0.03;
+          updateDebrisPhysics(delta);
         }
 
         controls.update();
         renderer.render(scene, camera);
       }
 
-      window.onload = function () {
-        animate();
-      };
+      animate();
     </script>
   </body>
 </html>
